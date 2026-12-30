@@ -1,5 +1,16 @@
 # Server transport prototype
-Only four synthetic event types are supported. Place the module under ServerScriptService. Do not attach it to live game hooks. Prefer a fake transport first. Test with `npm ci --prefix sdk/roblox` then `npm test --prefix sdk/roblox` from root. Tests use Luau WASM, not Studio.
+Place the module under ServerScriptService. Do not attach it to live game hooks. Prefer a fake transport first. Test with `npm ci --prefix sdk/roblox` then `npm test --prefix sdk/roblox` from root. Tests use Luau WASM, not Studio.
+
+For custom events pass `schemas={http:JSONDecode(schemaJson)}` to the constructor, using JSON exported by the owner. Optionally pass `priority={quest_completed=true}`. These events use the test environment. Use the matching local project key only in a reviewed transport. The public sandbox cannot ingest batches.
+
+```lua
+client.Track({
+    name="quest_completed", version=1, session=session, sequence=2,
+    properties={difficulty="normal", duration_s=51.5, bonus=false}
+})
+```
+
+Omitting schemas selects the four-event legacy synthetic example below.
 
 After policy and tunnel approval, enable HTTP Requests in Experience Settings. Create separate Studio and live secrets in the correct stores, each restricted to the exact destination domain. Use a write-only credential. Keep Roblox's native funnel in parallel. This example intentionally has no active endpoint.
 

@@ -1,14 +1,27 @@
 # GamePulse
 
-How many sessions reach a successful attack within ten minutes of joining? GamePulse follows a batch from a game server through a durable receipt, Kafka and SQL to a live chart and a separate Python analysis.
+Define events for any game, explore distributions and build conversion funnels. GamePulse accepts versioned schemas through a browser editor or JSON. Its local pipeline uses Spring Boot, PostgreSQL, Kafka and a separate Python analysis.
 
-**Local synthetic preview.** No Roblox account, cloud account or private game code required. Demo keys are public constants. Keep both ports on loopback. No license has been granted yet.
+**[Open the interactive sandbox](https://ajiteshbankulaa.github.io/GamePulse/)** · [Build a custom report](docs/CUSTOM.md) · [Mobile preview](output/playwright/explorer-mobile.png)
 
-![Onboarding and release comparison](output/playwright/desktop.png)
+![Custom event explorer](output/playwright/explorer.png)
 
-[Mobile preview](output/playwright/mobile.png) · [Roadmap and architecture](PLAN.md) · [Evidence](STATUS.md) · [Metric definitions](contracts/README.md) · [Cost and security](docs/OPERATIONS.md) · [SDK](sdk/roblox/README.md)
+The public sandbox generates data in the browser. Try Schemas → New event → Register schema. Change the measure, group or filter, then open Funnels. Refreshing the tab clears changes. The demo has no connection to a game server or private API.
 
-## Quickstart
+[Architecture and roadmap](PLAN.md) · [Evidence](STATUS.md) · [Metric definitions](contracts/README.md) · [Costs and security](docs/OPERATIONS.md) · [SDK](sdk/roblox/README.md)
+
+## Self-host a private test workspace
+
+Use Python 3.11+ and Docker Compose on Windows PowerShell or Linux. From the repository root run
+
+```sh
+python tools/setup.py
+docker compose up -d --build
+```
+
+Open [the local workspace](http://127.0.0.1:3000) and sign in using the owner key generated in your private .env file. Create a test project, register a schema and send a sample batch using [the quickstart](docs/CUSTOM.md). The owner key controls all local test projects. Each project gets a separate revocable write key. Keep services on loopback. No live integration or license grant yet.
+
+## Optional onboarding example
 
 From the repository root in PowerShell or a Linux shell, with Docker Compose v2+ and Linux containers running, use the following command. The first build needs internet access for public images and dependencies.
 
@@ -17,7 +30,7 @@ docker compose --profile demo up -d --build
 docker compose --profile demo logs seed compare
 ```
 
-Open [the dashboard](http://127.0.0.1:3000). The simulator sends 48 batches across two releases and checks invalid input, replay and permissions. Expect 760 mature joins and 380 successes on a fresh volume. Historical data deliberately shows as stale. A connected feed reports transport availability separately. Refreshes use SSE with full replacement snapshots, hash cursors and polling on interruption. The API listens on 127.0.0.1 port 18080. PostgreSQL and Kafka stay internal.
+Open [the onboarding dashboard](http://127.0.0.1:3000/demo). The simulator sends 48 batches across two releases and checks invalid input, replay and permissions. Expect 760 mature joins and 380 successes on a fresh volume. Historical data deliberately shows as stale. A connected feed reports transport availability separately. Refreshes use SSE with full replacement snapshots, hash cursors and polling on interruption. The API listens on 127.0.0.1 port 18080. PostgreSQL and Kafka stay internal.
 
 ```sh
 docker compose run --rm --no-deps seed

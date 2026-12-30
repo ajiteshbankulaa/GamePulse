@@ -1,4 +1,9 @@
-# Three-minute walkthrough
+# Three-minute product demo
+1. Open the [public sandbox](https://ajiteshbankulaa.github.io/GamePulse/). Under Schemas choose New event. Inspect the numeric bounds and allowed difficulty values. Register the sample schema and describe how it guards against accidental free text.
+2. Filter by bonus and compare median and P95 duration by difficulty. Export CSV. Explain why the mean of completed quests cannot answer an abandonment question. Show Funnels with round_started and round_finished.
+3. Explain the boundary between the interactive static playground and the actual local API. Show the custom integration test, including one failed cross-project attempt and the query result after an accepted batch. Show the pipeline failure exercise below. The public site never receives the local data.
+
+# Alternative onboarding walkthrough
 1. 0–45 s. Show the synthetic marker, stale event age and the release table. Ask whether more sessions reached a successful attack within ten minutes. Change the range and open the chart data. Explain why missing exits do not remove sessions.
 2. 45–105 s. Run the seed again within the original window. Show that 1,900 city events stay fixed. Trace POST through the project-scoped receipt, leased pointer, Kafka partition and database transaction. Show the separate Python comparison with Wilson intervals. The known change is injected.
 3. 105–180 s. Show the recovery script and results. Explain how to tell broker downtime from a game that stopped emitting. Identify the next decision about random mutation opportunities by weather.

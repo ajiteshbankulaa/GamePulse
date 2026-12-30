@@ -1,5 +1,11 @@
 # GamePulse status • 2026-12-30
-First synthetic slice verified locally. No live Roblox or provider deployment. Repository publication authorized separately from licensing. [Plan](PLAN.md) · [Measured evidence](benchmarks/RESULTS.md) · [Interview walkthrough](docs/DEMO.md)
+[Public sandbox](https://ajiteshbankulaa.github.io/GamePulse/) deployed on GitHub Pages. The backend remains local. No hosted ingestion or real Roblox traffic. [Custom analytics](docs/CUSTOM.md) · [Plan](PLAN.md) · [Measured evidence](benchmarks/RESULTS.md) · [Interview walkthrough](docs/DEMO.md)
+
+## Custom analytics milestone
+- Public authorization is for free synthetic data only. [Pages workflow](https://github.com/ajiteshbankulaa/GamePulse/actions/runs/52779949536) passed. Desktop and mobile Edge checked the deployed URL, WebGL rendering, reduced-motion SVG fallback, schema registration through the form and JSON, filters, generated samples, funnel, theme and CSV download. Three static asset requests per test. Changes reset on reload. GitHub flagged a Node runtime migration warning in the deployment actions.
+- [Local pipeline CI](https://github.com/ajiteshbankulaa/GamePulse/actions/runs/52779949709) passed at cf48976. V2 migrated the running PostgreSQL instance with 1,900 city events intact. Two temporary projects exercised schema isolation, invalid values, versioned reports, key rotation and deletion. Four mature sessions yielded one conversion. A separate browser test created a project, registered an event, sent three observations through Kafka, displayed their mean of 30 and removed the temporary project.
+- The main dashboard at / serves private test projects. The legacy synthetic example moved to /demo. The SDK accepts imported definitions under config.schemas. The dashboard stores its owner bearer token in tab memory. Throttling, least-privilege production roles, hosted authentication and approval for real data are still outstanding.
+- [Desktop](output/playwright/explorer.png) · [Mobile](output/playwright/explorer-mobile.png) · [Developer guide](docs/CUSTOM.md)
 
 ## Decisions confirmed
 - Model 1×8×3, 5×12×5 and 25×20×10 servers × players per server × events per player per minute. Target 12 hours offline. Consider a free hosted buffer after review only. Burst fails that budget.
@@ -16,9 +22,9 @@ First synthetic slice verified locally. No live Roblox or provider deployment. R
 - [SQLite edge lab](infra/edge/README.md) passed locally for a 12-hour offline interval, concurrent claims, lost acknowledgment, quota refusal and expiry. This is a lease experiment only.
 
 ## Next
-1. Add deterministic failpoints after Kafka publish and before offset commit. Exercise DB downtime, saturation and rebuild from retained inbox with Testcontainers. Strengthen conflicting event and tenant assertions. Suppress producer exception logging of pseudonymous references before any real traffic.
+1. Add deterministic failpoints after Kafka publish and before offset commit. Exercise DB downtime, saturation and rebuild from retained inbox with Testcontainers. Strengthen conflicting event and tenant assertions. Verify redaction across all logging paths.
 2. Make demo clock renewal explicit for long-lived volumes. Current replay assertion is valid for the initial 45 minutes. Add sustained traffic, client freshness, lag and peak measurements. Test SSE interruptions. Pin remaining base image digests. Add monitoring profile.
 3. Add weather eligibility events and simulation with bursts, intentional skew, late data, crashes and anomalies. Expand SDK test coverage and validate the lease protocol against a local Worker/D1 emulator. Studio and policy review still pending.
-4. Block live use until owner login, revocable credentials, rate limiting, deletion, audit and redaction are tested. Review [threats](docs/OPERATIONS.md) before any integration.
+4. Keep hosted and live use disabled pending privacy, hosting, auth and cost review. Test rate limiting, backup deletion, audit and redaction. Review [threats](docs/OPERATIONS.md). Extend generic reports with saved filters and configurable dashboards.
 
 Next sessions should record commands, results, tradeoffs and review requirements here. Source was developed with AI assistance against the owner's architecture and product choices.

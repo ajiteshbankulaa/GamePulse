@@ -1,4 +1,6 @@
-# v1 event and metric dictionary
+# Example v1 event and metric dictionary
+
+This describes the onboarding example. [Custom projects](../docs/CUSTOM.md) use the test environment and a separate versioned registry.
 See [producer fixture](../tools/simulator/run.py), [validator](../services/core/src/main/java/dev/gamepulse/Contract.java) and [query](../services/core/src/main/java/dev/gamepulse/Overview.java). POST /v1/batches with JSON and a bearer write key. GET /v1/overview?hours=24 with owner key. Hours allow 1, 6 and 24. No client SQL. Loopback demo only.
 
 Envelope contains schema_version 1, random v4 batch_id and server_session_id, ISO UTC sent_at, synthetic environment, vN.N game_build, and 1–100 events. Max 65,536 bytes. Each event has v4 event_id and session_id, positive integer sequence, occurred_at, name, version 1 and properties. Reject unrecognized fields or versions. Timestamps limited to 24 h late and 60 s future. Replay identical JSON values within that window. Same batch ID with changed content returns 409. Across batches, first event ID wins within scope, subsequent differences are recorded in conflicts. Do not reuse session IDs, even across reconnects.
