@@ -1,0 +1,110 @@
+name: gpstage
+x-hardening: &harden
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  logging:
+    driver: json-file
+    options:
+      max-size: "8m"
+      max-file: "3"
+
+services:
+  db:
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pulse
+      POSTGRES_USER: bootstrap
+      POSTGRES_PASSWORD: ${STAGE_DB_ADMIN:?run bootstrap.py first}
+      MIGRATOR_PASSWORD: ${STAGE_MIGRATOR:?missing migrator credential}
+      APP_PASSWORD: ${STAGE_DB_APP:?missing application credential}
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","bootstrap","-d","pulse"]
+      interval: 3s
+      retries: 25
+    networks: [storage]
+  migrate:
+    <<: *harden
+    image: gamepulse-stage-core
+    build: ../../services/core
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MIGRATE_ONLY: "true"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/pulse
+      SPRING_DATASOURCE_USERNAME: migrator
+      DB_PASSWORD: ${STAGE_MIGRATOR}
+    networks: [storage]
+  grants:
+    <<: *harden
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${STAGE_MIGRATOR}
+    entrypoint: ["psql","-v","ON_ERROR_STOP=1","-h","db","-U","migrator","-d","pulse","-f","/grants.sql"]
+    volumes: ["./grants.sql:/grants.sql:ro"]
+    networks: [storage]
+  broker:
+    extends:
+      file: ../../compose.yaml
+      service: broker
+    image: apache/kafka:4.2.0@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+    restart: unless-stopped
+    networks: [stream]
+  core:
+    <<: *harden
+    image: gamepulse-stage-core
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      grants:
+        condition: service_completed_successfully
+      broker:
+        condition: service_started
+    environment:
+      DB_PASSWORD: ${STAGE_DB_APP}
+      SPRING_DATASOURCE_USERNAME: pulse_app
+      SPRING_FLYWAY_ENABLED: "false"
+      SPRING_PROFILES_ACTIVE: worker
+      WORKSPACE_OWNER: ${STAGE_OWNER:?missing owner credential}
+      GP_GITHUB_CLIENT_ID: ${GP_GITHUB_CLIENT_ID:-}
+      GP_GITHUB_OWNER_ID: ${GP_GITHUB_OWNER_ID:-0}
+      BATCHES_PER_MINUTE: ${STAGE_RPM:-120}
+      BYTES_PER_DAY: ${STAGE_BYTES:-150000000}
+    networks: [storage,stream,management,ingress]
+  dashboard:
+    <<: *harden
+    image: gamepulse-stage-dashboard
+    build: ../../apps/dashboard
+    restart: unless-stopped
+    environment:
+      CORE: http://core:8080
+    depends_on: [core]
+    ports: ["127.0.0.1:13100:3000"]
+    networks: [management]
+  gateway:
+    <<: *harden
+    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    user: "101:101"
+    entrypoint: ["nginx","-g","daemon off;"]
+    restart: unless-stopped
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on: [core]
+    ports: ["127.0.0.1:18100:8080"]
+    networks: [ingress]
+networks:
+  storage: {internal: true}
+  stream: {internal: true}
+  management: {}
+  ingress: {}
+volumes:
+  pg: {}

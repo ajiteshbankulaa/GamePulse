@@ -32,6 +32,8 @@ services:
     environment:
       DB_PASSWORD: local-demo
       WORKSPACE_OWNER: ${WORKSPACE_OWNER:-}
+      GP_GITHUB_CLIENT_ID: ${GP_GITHUB_CLIENT_ID:-}
+      GP_GITHUB_OWNER_ID: ${GP_GITHUB_OWNER_ID:-0}
       WRITE_KEY: demo-city
       OTHER_KEY: demo-other
       OWNER_KEY: demo-owner

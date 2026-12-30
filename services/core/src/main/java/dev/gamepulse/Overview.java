@@ -11,7 +11,7 @@ class Overview {
     private final JdbcTemplate db;
     private final String owner;
 
-    Overview(JdbcTemplate db, @Value("${OWNER_KEY}") String owner) {
+    Overview(JdbcTemplate db, @Value("${OWNER_KEY:}") String owner) {
         this.db = db;
         this.owner = owner;
     }
@@ -19,7 +19,7 @@ class Overview {
     @GetMapping("/v1/overview")
     ResponseEntity<?> read(@RequestHeader(value="Authorization",defaultValue="") String token,
             @RequestParam(defaultValue="24") int hours) {
-        if (!token.equals("Bearer " + owner)) return ResponseEntity.status(401).build();
+        if (owner.isBlank() || !token.equals("Bearer " + owner)) return ResponseEntity.status(401).build();
         if (hours != 24 && hours != 6 && hours != 1) return ResponseEntity.badRequest().build();
         var totals = db.queryForMap("""
             select count(*) as events, max(received) as received, max(occurred) as latest

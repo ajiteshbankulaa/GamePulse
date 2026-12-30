@@ -18,19 +18,35 @@ class Workspace {
     private final JdbcTemplate db;
     private final ObjectMapper json;
 
-    Workspace(Catalog catalog, JdbcTemplate db, ObjectMapper json) {
+    private final Sessions sessions;
+    private final HttpServletRequest current;
+
+    Workspace(Catalog catalog, JdbcTemplate db, ObjectMapper json, Sessions sessions, HttpServletRequest current) {
+        this.sessions = sessions;
+        this.current = current;
         this.catalog = catalog;
         this.db = db;
         this.json = json;
     }
 
-    // One private owner has access only to projects in the local organization.
+    // No role supplied by the browser is trusted. Resolve membership on each request.
     @ModelAttribute
     void authorize(@RequestHeader(value="Authorization",defaultValue="") String auth) {
-        catalog.authenticate(auth);
+        long id = 0;
+        if (auth.startsWith("Bearer gps_")) id = sessions.principal(auth);
+        else catalog.authenticate(auth);
+        if (id!=0 && !current.getMethod().equals("GET"))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        current.setAttribute("analyst", id);
     }
 
+    private long analyst() { return (long)current.getAttribute("analyst"); }
+
     private String scope(String slug) {
+        if (analyst()!=0 && !Boolean.TRUE.equals(db.queryForObject("""
+            select exists(select 1 from projects p join analyst_access a using(scope)
+            where p.slug=? and a.github_id=?)
+            """,Boolean.class,slug,analyst()))) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var rows = db.queryForList("select scope from projects where slug=?",String.class,slug);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return rows.getFirst();
@@ -38,6 +54,10 @@ class Workspace {
 
     @GetMapping
     List<String> list() {
+        if (analyst()!=0) return db.queryForList("""
+            select slug from projects join analyst_access using(scope)
+            where github_id=? order by created_at
+            """,String.class,analyst());
         return db.queryForList("select slug from projects order by created_at",String.class);
     }
 
@@ -75,6 +95,40 @@ class Workspace {
         db.update("delete from definitions where scope=?",scope);
         db.update("delete from conflicts where scope=?",scope);
         db.update("delete from project_audit where scope=?",scope);
+    }
+
+    @GetMapping("/{slug}/analysts")
+    List<String> analysts(@PathVariable String slug) {
+        if (analyst()!=0) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return db.queryForList("select github_id::text from analyst_access where scope=? order by github_id",
+            String.class,scope(slug));
+    }
+
+    @PostMapping("/{slug}/analysts")
+    @Transactional
+    void invite(@PathVariable String slug,@RequestParam long account,
+                @RequestParam(defaultValue="false") boolean revoke) {
+        if (account<=0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String scope = scope(slug);
+        if (revoke) db.update("delete from analyst_access where scope=? and github_id=?",scope,account);
+        else db.update("insert into analyst_access(scope,github_id) values(?,?) on conflict do nothing",scope,account);
+        catalog.audit(scope,revoke?"revoke analyst":"grant analyst");
+    }
+
+    @GetMapping("/{slug}/health")
+    @Transactional(readOnly=true)
+    Map<String,Object> health(@PathVariable String slug) {
+        String scope = scope(slug);
+        return db.queryForMap("""
+            select count(*) filter (where processed is null) as pending,
+              coalesce(extract(epoch from now()-min(received) filter (where processed is null)),0)::bigint
+                as oldest_pending_seconds,
+              count(*) filter(where received >= now()-interval '1 minute') as receipts_minute,
+              coalesce(sum(encoded_bytes) filter(where received >= now()-interval '24 hours'),0) as bytes_day,
+              max(processed) as last_processed,
+              (select count(*) from conflicts where scope=?) as conflicting_ids
+            from inbox where scope=?
+            """,scope,scope);
     }
 
     @GetMapping("/{slug}/report")
