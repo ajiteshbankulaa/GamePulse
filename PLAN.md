@@ -38,3 +38,5 @@ The generic local control plane supports a private owner, separate test projects
 - Keep organization, project and environment together in a credential-selected scope. Session IDs must be random per join. No cohort claims. No user names, chats, precise positions, Roblox IDs or device data.
 - Use explicit SQL until indexed representative 7-day and 30-day groupings at target load exceed 500 ms p95 repeatedly. Compare identical results, ingest overhead, RAM and restore complexity with ClickHouse then. Defer Redis until heartbeat or summary cost is measured. Flush must only affect speed or temporary presence. No Kubernetes.
 - License undecided. Permissive terms allow closed redistribution with required notices. AGPL places source obligations on covered modifications including network use. Open core needs clean boundaries and contributor rights for future relicensing. Keep export, deletion, security and self-hosting in core.
+
+Next relay gate is an isolated synthetic HTTPS lease service with full validation and a disposable Java/Kafka/PostgreSQL recovery run. Confirm free plan and US processing before provisioning.

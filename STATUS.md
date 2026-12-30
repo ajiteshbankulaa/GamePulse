@@ -34,3 +34,5 @@
 4. Keep hosted and live use disabled pending privacy, hosting, auth and cost review. Test rate limiting, backup deletion, audit and redaction. Review [threats](docs/OPERATIONS.md). Extend generic reports with saved filters and configurable dashboards.
 
 Next sessions should record commands, results, tradeoffs and review requirements here. Source was developed with AI assistance against the owner's architecture and product choices.
+
+Desktop importer passed simulated 12-hour SQLite recovery and loopback HTTP checks. See [results](infra/edge/README.md). No provider deployed.
