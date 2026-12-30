@@ -1,4 +1,4 @@
-# Cost and safety review • 2026-12-29
+# Cost and safety review • 2026-12-30
 
 ## Published limits vs our budgets
 |Source|Documented|Design budget|
@@ -8,13 +8,13 @@
 |[Workers](https://developers.cloudflare.com/workers/platform/limits/)|100k free requests/day, 10 ms CPU per invocation|measure p95 under 5 ms, alert at 70% daily usage|
 |[D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) and [limits](https://developers.cloudflare.com/d1/platform/limits/)|5M reads and 100k row writes/day, 5 GB total, 500 MB per free DB|400 MB payload ceiling before overhead, stop earlier on measured storage|
 
-Run `python benchmarks/sizing.py`. Assume 240 bytes/event + 200 per batch, uniform traffic, 100 events max. Each batch costs an estimated seven writes (insert with two indexes, lease update with index maintenance, deletion with index costs amortized). Actual billing depends on D1 query metadata, measure before approval. Estimate four rows read per batch plus one empty probe per minute. Add 1,440 pull requests/day and up to one ACK per nonempty pull when draining 100 at a time. Bandwidth roughly doubles on download, excluding headers, retries, TLS and replication.
+Run `python benchmarks/sizing.py`. Assume 240 bytes/event + 200 per batch, uniform traffic, 100 events max. The local Miniflare D1 cycle measured eight row writes and ten reads per batch including indexes and triggers. Validate production metadata before budgeting. Add one empty probe per minute. Add 1,440 pull requests/day and up to one ACK per nonempty pull when draining 100 at a time. Bandwidth roughly doubles on download, excluding headers, retries, TLS and replication.
 
 |servers × players × events/min|10s requests/day|writes/day|avg bytes|MB/day inbound|400 MB hours|60s writes/day|
 |---|---:|---:|---:|---:|---:|---:|
-|1 × 8 × 3|8,640|60,480|1,160|10.02|958|10,080|
-|5 × 12 × 5|43,200|302,400|2,600|112.32|85|50,400|
-|25 × 20 × 10|216,000|1,512,000|8,200|1771.2|5.4|504,000|
+|1 × 8 × 3|8,640|69,120|1,160|10.02|958|11,520|
+|5 × 12 × 5|43,200|345,600|2,600|112.32|85|57,600|
+|25 × 20 × 10|216,000|1,728,000|8,200|1771.2|5.4|576,000|
 
 Local incremental service fee $0/month excluding electricity, ISP and equipment. Free edge $0 only within quotas. Five servers need economy mode. Burst cannot meet 12 hours offline even at 60 s (over 864 MB in events alone). At 20 requests/min × 100 events, 2,000 events/min/server is a theoretical ceiling before retries or bytes. Shed counters first. Moving 10 s to 60 s reduces medium requests 6× but increases mean wait from 5 to 30 seconds for uniform arrivals and increases crash loss.
 

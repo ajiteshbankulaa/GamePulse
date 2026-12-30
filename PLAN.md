@@ -18,6 +18,12 @@ Custom analytics is the main product. Move individual games into optional exampl
 
 The generic local control plane supports a private owner, separate test projects, write-key rotation, immutable event versions, fixed aggregate queries, two-event funnels and aggregate CSV. The editor and analytics interface are shared with the public sandbox. The original onboarding example remains available at /demo. The Three.js decoration responds to report changes but never defines a metric. Respect reduced motion and retain the SVG fallback.
 
+## Hosting and identity decisions • 2026-12-30
+- Windows-first, local storage and compute by default. Hard $0 before paying users. One game server pilot with 60-second batches and measurable loss preferred to unexpected spend. No production resources provisioned.
+- Invite-only GitHub accounts. Owner controls projects and keys. Analysts can read invited aggregates with no game-control path. No second mandatory GamePulse MFA prompt. Keep cloud identity and secrets protected.
+- US only. Approval is required for hosting, backup duration, OAuth registration and real data. The latest preference favors an optional temporary relay over a full-time cloud VM. AWS Lambda + SQS is modeled and mock-tested. Use only if a billing-safe plan is confirmed. Oracle Always Free remains the alternative when live reports must continue while the PC sleeps.
+- [Hosting plan](docs/DEPLOYMENT.md) and [AWS comparison](docs/AWS.md) are the current deployment decision records.
+
 ## Milestones and exit gates
 1. Local synthetic slice. Contract, authenticated transactional inbox, bounded relay, KRaft, normalized storage, fixed SQL, deterministic release fixtures and Python comparison. Replaying identical input must preserve counts. Invalid and conflicting batches must fail. Render real data and capture desktop/mobile evidence.
 2. Prove failure boundaries. Inject exits after commit, publish and persistence. Stop broker, database and worker. Restore into a disposable database. Reconcile unique IDs across backlog, rejects and events. Add two-project adversarial tests, JUnit/Testcontainers, CI and dependency review. Benchmark sustained and burst load with resource and lag sampling. Add OTel, Prometheus and Grafana in a monitoring profile. Gate on measured freshness and bounded memory.

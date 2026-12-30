@@ -10,6 +10,10 @@ The public sandbox generates data in the browser. Try Schemas → New event → 
 
 [Architecture and roadmap](PLAN.md) · [Evidence](STATUS.md) · [Metric definitions](contracts/README.md) · [Costs and security](docs/OPERATIONS.md) · [SDK](sdk/roblox/README.md)
 
+## Windows desktop and hosting
+
+Run [the Windows launcher](desktop/GamePulse.ps1) in PowerShell after the local setup below. It opens GamePulse in an Edge app window. See the [deployment plan](docs/DEPLOYMENT.md), [AWS cost report](docs/AWS.md), [cost calculator](benchmarks/aws_cost.py) and [isolated rehearsal](infra/stage/README.md). Real telemetry and cloud provisioning are disabled. GitHub device login requires a separately configured application.
+
 ## Self-host a private test workspace
 
 Use Python 3.11+ and Docker Compose on Windows PowerShell or Linux. From the repository root run
