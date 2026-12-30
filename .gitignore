@@ -9,3 +9,5 @@ __pycache__/
 *.pem
 *.key
 .venv/
+next-env.d.ts
+*.tsbuildinfo

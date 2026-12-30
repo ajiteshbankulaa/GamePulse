@@ -1,0 +1,66 @@
+name: gamepulse
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: pulse
+      POSTGRES_DB: pulse
+      POSTGRES_PASSWORD: local-demo
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-U","pulse"]
+      interval: 3s
+      retries: 20
+  broker:
+    image: apache/kafka:4.2.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx384m
+      KAFKA_LOG_RETENTION_HOURS: 24
+  core:
+    build: services/core
+    image: gamepulse-core
+    environment:
+      DB_PASSWORD: local-demo
+      WRITE_KEY: demo-city
+      OTHER_KEY: demo-other
+      OWNER_KEY: demo-owner
+      SPRING_PROFILES_ACTIVE: worker
+    depends_on:
+      db:
+        condition: service_healthy
+      broker:
+        condition: service_started
+    ports: ["127.0.0.1:18080:8080"]
+  dashboard:
+    build: apps/dashboard
+    environment:
+      CORE: http://core:8080
+      OWNER_KEY: demo-owner
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [core]
+  seed:
+    image: python:3.13-slim
+    profiles: [demo]
+    volumes: ["./tools/simulator:/sim:ro"]
+    command: python /sim/run.py http://core:8080
+    depends_on: [core]
+  compare:
+    build: services/analytics
+    profiles: [demo]
+    environment:
+      DATABASE_URL: postgresql://analyst:demo-read@db/pulse
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+volumes:
+  data:
