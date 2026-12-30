@@ -40,3 +40,5 @@ The generic local control plane supports a private owner, separate test projects
 - License undecided. Permissive terms allow closed redistribution with required notices. AGPL places source obligations on covered modifications including network use. Open core needs clean boundaries and contributor rights for future relicensing. Keep export, deletion, security and self-hosting in core.
 
 Next relay gate is an isolated synthetic HTTPS lease service with full validation and a disposable Java/Kafka/PostgreSQL recovery run. Confirm free plan and US processing before provisioning.
+
+Oracle selected for the US pilot. Follow [free account and capacity checks](docs/ORACLE.md) before any provisioning.

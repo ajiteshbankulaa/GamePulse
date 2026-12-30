@@ -1,0 +1,20 @@
+# Use only with a fresh Compose project. Never replace an existing broker's log directory.
+services:
+  broker:
+    environment:
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      KAFKA_LOG_SEGMENT_BYTES: "16777216"
+    volumes:
+      - streamdata:/tmp
+    mem_limit: 1536m
+  core:
+    mem_limit: 2048m
+  db:
+    mem_limit: 3072m
+  dashboard:
+    mem_limit: 1024m
+  gateway:
+    mem_limit: 256m
+volumes:
+  streamdata: {}
+
