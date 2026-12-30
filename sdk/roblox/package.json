@@ -1,0 +1,10 @@
+{
+  "name": "gamepulse-sdk-tests",
+  "private": true,
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "luau-web": "1.5.1"
+  }
+}
