@@ -1,0 +1,4 @@
+# Offline buffer experiment
+Run `python -m pytest infra/edge`. A single synthetic project owns one SQLite file. The inbox treats payloads as opaque bytes after a minimal header check. It tests admission, competing pulls, an expired lease, a lost ACK, payload accounting and 18-hour expiry. Only acknowledge after a successful local durable receipt. Replay after deletion relies on the core's idempotency window.
+
+No Worker, D1 binding, network importer or deployment here. SQLite transactions and trigger behavior must be revalidated for D1. Add authentication at the HTTP boundary, the full event validator, a quarantine path for permanent errors, quotas, indexed expiry and scoped secrets before deployment. The usage trigger adds writes beyond the planning model in docs/OPERATIONS.md. Obtain actual provider metadata before budgeting.
