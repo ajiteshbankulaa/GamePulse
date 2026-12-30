@@ -1,0 +1,7 @@
+{
+  "name": "gamepulse-edge-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node d1-test.mjs"},
+  "devDependencies": {"miniflare": "5.20261217.1"}
+}

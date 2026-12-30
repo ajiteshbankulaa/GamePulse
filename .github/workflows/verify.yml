@@ -16,7 +16,9 @@ jobs:
           python-version: '3.13'
       - run: |
           python -m pip install pytest==8.4.2
-          python -m pytest services/analytics infra/edge
+          python -m pytest services/analytics infra/edge infra/aws
+          npm ci --prefix infra/edge
+          npm test --prefix infra/edge
           npm ci --prefix sdk/roblox
           npm test --prefix sdk/roblox
       - run: |
