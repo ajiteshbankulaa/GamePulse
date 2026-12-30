@@ -3,12 +3,39 @@ export type Event =
     {name: "session_started" | "tutorial_skipped", session: string, sequence: number}
     | {name: "tutorial_step_completed", session: string, sequence: number, step: number}
     | {name: "attack_resolved", session: string, sequence: number, success: boolean}
+    | {name: string, version: number, session: string, sequence: number,
+        properties: {[string]: number | string | boolean}}
+
+local function approved(schema, properties)
+    if not schema or type(properties) ~= "table" then return false end
+    for key in properties do
+        if not schema.properties[key] then return false end
+    end
+    for key, field in schema.properties do
+        local value = properties[key]
+        if field.type == "boolean" then
+            if type(value) ~= "boolean" then return false end
+        elseif field.type == "enum" then
+            if type(value) ~= "string" or not table.find(field.values, value) then return false end
+        elseif field.type == "number" or field.type == "integer" then
+            if type(value) ~= "number" or value ~= value or value < field.min or value > field.max then return false end
+            if field.type == "integer" and value % 1 ~= 0 then return false end
+        else
+            return false
+        end
+    end
+    return true
+end
 
 local function new(config)
     local queue, attempts, bytes = {}, {}, 0
     local pending, busy, disabled, closed = nil, false, false, false
     local failures, nextTry, bad = 0, 0, 0
     local server = config.id()
+    local schemas = {}
+    for _, schema in config.schemas or {} do
+        schemas[schema.name .. ":" .. schema.version] = schema
+    end
     local stats = {dropped=0, sent=0, requests=0, retries=0}
     local api = {stats=stats}
 
@@ -21,7 +48,16 @@ local function new(config)
     function api.Track(event: Event)
         if closed or disabled then stats.dropped += 1 return false end
         local props = {}
-        if event.name == "attack_resolved" and type(event.success) == "boolean" then
+        local version = 1
+        if config.schemas then
+            if type(event.name) ~= "string" or type(event.version) ~= "number"
+                or not approved(schemas[event.name .. ":" .. event.version], event.properties) then
+                stats.dropped += 1
+                return false
+            end
+            version = event.version
+            props = table.clone(event.properties)
+        elseif event.name == "attack_resolved" and type(event.success) == "boolean" then
             props.success = event.success
         elseif event.name == "tutorial_step_completed" and event.step == 1 then
             props.step = event.step
@@ -30,9 +66,10 @@ local function new(config)
             return false
         end
         local data = {event_id=config.id(), session_id=event.session, sequence=event.sequence,
-            occurred_at=config.utc(), name=event.name, version=1, properties=props}
+            occurred_at=config.utc(), name=event.name, version=version, properties=props}
         local size = #config.encode(data)
-        local important = event.name == "session_started" or event.name == "attack_resolved"
+        local important = if config.schemas then config.priority and config.priority[event.name]
+            else event.name == "session_started" or event.name == "attack_resolved"
         while #queue >= 500 or bytes + size > 262144 do
             local victim
             if important then
@@ -60,7 +97,7 @@ local function new(config)
         if not queue[1] then return end
         if not pending then
             local batch = {schema_version=1, batch_id=config.id(), sent_at=config.utc(),
-                game_build=config.build, environment="synthetic", server_session_id=server, events={}}
+                game_build=config.build, environment=if config.schemas then "test" else "synthetic", server_session_id=server, events={}}
             local length = #config.encode(batch)
             for i=1,math.min(100,#queue) do
                 length += queue[i].bytes+1
