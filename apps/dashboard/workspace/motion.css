@@ -1,0 +1,189 @@
+.gp .mast {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  background: linear-gradient(115deg, #161936 15%, #2f2864 80%, #313b83);
+  border-radius: 17px;
+  padding: 23px 27px;
+  display: grid;
+  gap: 14px;
+}
+.gp .mast .pill {
+  color: #e3ddff;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff13;
+  border: 1px solid #ffffff26;
+  font-size: 12px;
+}
+.gp .mast .pill:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: #61e4cd;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #56eccc69;
+}
+.gp .mast .flex {
+  pointer-events: none;
+}
+.gp .mast button {
+  pointer-events: auto;
+  border: 1px solid #ffffff35;
+  color: white;
+  background: #201e49e8;
+  backdrop-filter: blur(9px);
+}
+.gp .mast button:hover {
+  background: #463a92;
+}
+.gp .mast h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.2;
+  color: #fff;
+  letter-spacing: -0.04em;
+}
+.gp .signal {
+  position: absolute;
+  inset: 0 0 0 36%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 27%);
+}
+.gp .signal canvas,
+.gp .signal svg {
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  inset: 0;
+}
+.gp .signal.rendered svg {
+  display: none;
+}
+.gp .panel {
+  box-shadow: 0 2px 4px #1a295004;
+}
+.gp .numbers strong {
+  font-feature-settings: "tnum";
+  letter-spacing: -1.2px;
+}
+.gp button,
+.gp .track div {
+  transition:
+    background 0.16s,
+    transform 0.16s,
+    border-color 0.16s;
+}
+.gp button:active {
+  transform: scale(0.97);
+}
+.gp input:focus-visible,
+.gp select:focus-visible,
+.gp button:focus-visible,
+.gp summary:focus-visible {
+  outline: 3px solid #9187ff;
+  outline-offset: 3px;
+}
+.gp .stage .track div,
+.gp .shares .track div {
+  transform-origin: left;
+  animation: fill-in 0.48s cubic-bezier(0.19, 0.8, 0.29, 1);
+}
+.gp .numbers,
+.gp .schema,
+.gp .editor,
+.gp .funnel {
+  animation: slide-in 0.23s ease-out;
+}
+.gp.boot,
+.gp .waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 230px;
+}
+.gp.boot {
+  height: 100vh;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.gp .meter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+}
+.gp .meter i {
+  margin: 0;
+  display: block;
+  border-radius: 9px;
+  width: 6px;
+  height: 30px;
+  background: #765df0;
+  animation: beat 0.8s ease-in-out infinite alternate;
+}
+.gp .meter i:nth-child(2),
+.gp .meter i:nth-child(4) {
+  animation-delay: -0.3s;
+  height: 20px;
+}
+.gp .meter i:nth-child(3) {
+  animation-delay: -0.6s;
+  height: 38px;
+  background: #16ac99;
+}
+@keyframes beat {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes fill-in {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateY(4px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (max-width: 700px) {
+  .gp .mast {
+    padding: 16px;
+    gap: 12px;
+  }
+  .gp .signal {
+    left: 44%;
+    mask-image: linear-gradient(90deg, transparent, #000 70%);
+  }
+  .gp .mast h1 {
+    text-shadow: 0 1px 10px #171730;
+  }
+  .gp .mast .heading {
+    justify-content: flex-start;
+  }
+  .gp .mast .heading button {
+    padding: 6px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

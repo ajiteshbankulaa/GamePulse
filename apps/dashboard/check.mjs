@@ -13,7 +13,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("http://127.0.0.1:3000");
+    await page.goto("http://127.0.0.1:3000/demo");
     await page.locator(".chart svg").waitFor({ timeout: 90000 });
     await page.getByText("760", { exact: true }).first().waitFor();
     assert.equal(
