@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { Signal } from "./Signal";
+import { Login, Team, signout } from "./Team";
 import {
   Schema,
   Query,
@@ -146,6 +147,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
     [error, setError] = useState(""),
     [key, setKey] = useState(""),
     [revision, setRevision] = useState(0);
+  const [analyst, setAnalyst] = useState(false);
   const active = schemas.find((s) => keyOf(s) === selected);
   const api = useCallback(
     async (path: string, method = "GET", data?: unknown, auth = owner) => {
@@ -303,7 +305,19 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           }}
         >
           {logo}
-          <h1>Local workspace</h1>
+          <h1>Private workspace</h1>
+          <Login
+            complete={async (token, isOwner) => {
+              const list = await api("", "GET", undefined, token);
+              if (!isOwner && !list.length)
+                throw Error("No project invitations found.");
+              await choose(list[0] || "", token);
+              setProjects(list);
+              setAnalyst(!isOwner);
+              setOwner(token);
+              setSecret("");
+            }}
+          />
           <p>
             Use the owner key from your private GamePulse .env file. It stays in
             this tab until you sign out or refresh.
@@ -343,40 +357,49 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
               ))}
             </select>
           )}
-          <small>{box ? "Synthetic sandbox" : "Local · Test"}</small>
+          <small>
+            {box
+              ? "Synthetic sandbox"
+              : analyst
+                ? "Analyst · Read only"
+                : "Owner · Test"}
+          </small>
         </div>
         <nav>
-          {["Explore", "Funnels", "Schemas", ...(!box ? ["Projects"] : [])].map(
-            (p, i) => (
-              <button
-                key={p}
-                aria-current={page === p ? "page" : undefined}
-                disabled={!project && p !== "Projects"}
-                onClick={() => {
-                  setPage(p);
-                  setEdit(undefined);
-                  setError("");
-                }}
+          {[
+            "Explore",
+            "Funnels",
+            "Schemas",
+            ...(!box && !analyst ? ["Projects"] : []),
+          ].map((p, i) => (
+            <button
+              key={p}
+              aria-current={page === p ? "page" : undefined}
+              disabled={!project && p !== "Projects"}
+              onClick={() => {
+                setPage(p);
+                setEdit(undefined);
+                setError("");
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    d={icon[i]}
-                    stroke="currentColor"
-                    fill="none"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                {p}
-              </button>
-            ),
-          )}
+                <path
+                  d={icon[i]}
+                  stroke="currentColor"
+                  fill="none"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {p}
+            </button>
+          ))}
         </nav>
         <footer>
           {box ? (
@@ -392,7 +415,9 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           ) : (
             <>
               <a href="/demo">Onboarding demo</a>
-              <button onClick={() => location.reload()}>Sign out</button>
+              <button onClick={() => run(() => signout(owner))}>
+                Sign out
+              </button>
             </>
           )}
         </footer>
@@ -410,7 +435,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           </div>
           <div className="flex heading">
             <h1>{title}</h1>
-            {page === "Schemas" && edit === undefined && (
+            {!analyst && page === "Schemas" && edit === undefined && (
               <button className="primary" onClick={() => setEdit(null)}>
                 + New event
               </button>
@@ -429,7 +454,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             <button onClick={() => setKey("")}>Dismiss</button>
           </section>
         )}
-        {page === "Projects" && (
+        {page === "Projects" && !analyst && (
           <>
             <form
               className="panel"
@@ -471,8 +496,8 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
               <section className="panel">
                 <h2>{project}</h2>
                 <p>
-                  POST JSON batches to http://127.0.0.1:18080/v1/batches with a
-                  bearer write key.
+                  POST JSON batches to your configured /v1/batches endpoint with
+                  a bearer write key.
                 </p>
                 <div className="actions">
                   <button
@@ -521,6 +546,9 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             )}
           </>
         )}
+        {!demo && !analyst && page === "Projects" && project && (
+          <Team key={project} project={project} api={api} />
+        )}
         {page === "Schemas" &&
           (edit !== undefined ? (
             <Editor
@@ -533,7 +561,9 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
               <p>
                 {box
                   ? "Register an event to generate 240 sample records in this tab."
-                  : "Register an event before sending it. Download a matching batch to try the API."}
+                  : analyst
+                    ? "Read-only event definitions for this project."
+                    : "Register an event before sending it. Download a matching batch to try the API."}
               </p>
               {!schemas.length && (
                 <section className="panel">
@@ -580,6 +610,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
                       Sample batch
                     </button>
                     <button
+                      disabled={analyst}
                       onClick={() =>
                         setEdit({
                           ...s,

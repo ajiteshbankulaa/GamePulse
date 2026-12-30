@@ -68,6 +68,13 @@ try {
     await page.locator(".numbers strong").nth(2).textContent(),
     "30",
   );
+  await click("Projects");
+  await page.getByText(/0 pending/).waitFor();
+  await page.getByLabel("GitHub account ID").fill("123456789");
+  await click("Grant read access");
+  await page.getByText("GitHub #123456789").waitFor();
+  await click("Revoke");
+  await page.getByText("GitHub #123456789").waitFor({state:"hidden"});
   await click("Sign out");
   await page.getByLabel("Owner key").waitFor();
   assert.deepEqual(errors, []);

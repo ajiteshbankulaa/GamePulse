@@ -1,5 +1,5 @@
 const allowed =
-  /^(?:\/[a-z][a-z0-9_]{0,39}(?:\/(?:schemas|keys|report|funnel))?)?$/;
+  /^(?:\/[a-z][a-z0-9_]{0,39}(?:\/(?:schemas|keys|report|funnel|analysts|health))?)?$/;
 async function proxy(req: Request) {
   const u = new URL(req.url);
   const path = u.searchParams.get("path") ?? "";
