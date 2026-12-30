@@ -1,0 +1,29 @@
+# GamePulse development plan
+Owner decisions are the stack and objectives in the brief. Implementation, tests and initial estimates are AI-assisted. Review each diff before relying on it. See STATUS.md for executed checks.
+
+```mermaid
+flowchart LR
+  Simulator --> Java
+  Luau -. HTTPS after review .-> Java
+  Luau -. optional .-> Edge
+  Edge -. outbound pull .-> Java
+  Java --> Inbox[(Postgres inbox)]
+  Inbox --> Relay --> Kafka --> Worker --> Events[(Postgres events)]
+  Events --> SQL --> Java --> Next --> ECharts
+  Events --> Python
+```
+
+## Milestones and exit gates
+1. Local synthetic slice. Contract, authenticated transactional inbox, bounded relay, KRaft, normalized storage, fixed SQL, deterministic release fixtures and Python comparison. Replaying identical input must preserve counts. Invalid and conflicting batches must fail. Render real data and capture desktop/mobile evidence.
+2. Prove failure boundaries. Inject exits after commit, publish and persistence. Stop broker, database and worker. Restore into a disposable database. Reconcile unique IDs across backlog, rejects and events. Add two-project adversarial tests, JUnit/Testcontainers, CI and dependency review. Benchmark sustained and burst load with resource and lag sampling. Add OTel, Prometheus and Grafana in a monitoring profile. Gate on measured freshness and bounded memory.
+3. Transport lab. Implement and test Luau queue, budgets, shedding, retries, jitter, shutdown and fake clock. Verify Studio separately with scoped secrets. Compare native funnel. Prototype Worker/D1 locally, test leases, concurrent pulls, lost ACK, expiry and full inbox. Review policy, region, retention, keys, audit and deletion before any tunnel or live trial.
+4. Decision dashboards. Add heartbeats and duration censoring, onboarding steps, skips, recovery, latency percentiles and build filters. Add eligibility and exposure before weather comparisons. Measure damage and payout per cost, economy sources/sinks, pets and upgrade affordability. Require fixtures with missing, late and reordered events. Add scoped CSV and constrained explorer, saved filters, custom dashboards and flow diagrams. Test isolation for exports, streams and caches.
+5. Operate cheaply. Evaluate VPS and optional budgeted Terraform AWS example with restore, alerts and teardown. Add read-only server inspection and synthetic cell heatmaps. Gate 3D and aggregated journeys on privacy and useful resolution. Gate retention and experiments on reviewed identifiers, stable assignment, exposure, sample ratios, guardrails and intervals.
+6. Extend after evidence. Transparent anomaly baselines before segmentation, churn or forecasts. Require dataset/version registry, temporal holdouts, leakage checks, calibration, drift and rollback. Deterministic aggregate analyst answers with definitions, windows, sample sizes and caveats before optional provider support. No raw records to models. Weekly reports and Discord adapters disabled until authorized.
+7. Release review. SDK extension points and packaging, API references, contributor and security policies, changelog, isolated synthetic demo, signed release workflow and license decision. Keep hosting, collaboration, portfolio comparisons and premium reports separable. No billing or publication yet.
+
+## Decision log
+- PostgreSQL commit is the receipt. Kafka decouples consumers and provides replay practice at a real RAM and operational cost. Use durable inbox pointers so a broker loss can be repaired from pending work. At least once after acceptance within storage durability limits. Unsent server memory can disappear.
+- Keep organization, project and environment together in a credential-selected scope. Session IDs must be random per join. No cohort claims. No user names, chats, precise positions, Roblox IDs or device data.
+- Use explicit SQL until indexed representative 7-day and 30-day groupings at target load exceed 500 ms p95 repeatedly. Compare identical results, ingest overhead, RAM and restore complexity with ClickHouse then. Defer Redis until heartbeat or summary cost is measured. Flush must only affect speed or temporary presence. No Kubernetes.
+- License undecided. Permissive terms allow closed redistribution with required notices. AGPL places source obligations on covered modifications including network use. Open core needs clean boundaries and contributor rights for future relicensing. Keep export, deletion, security and self-hosting in core.
