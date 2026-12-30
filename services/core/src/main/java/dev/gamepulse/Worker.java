@@ -49,7 +49,7 @@ class Worker {
               select scope,(e->>'event_id')::uuid id,(e->>'session_id')::uuid session_id,
                 (body->>'server_session_id')::uuid server_id,body->>'game_build' build,
                 (e->>'sequence')::int seq,(e->>'occurred_at')::timestamptz occurred,
-                received,e->>'name' as name,e->'properties' as properties
+                received,e->>'name' as name,e->'properties' as properties,(e->>'version')::int as version
               from inbox cross join lateral jsonb_array_elements(body->'events') e
               where scope=? and batch=?
             ), inserted as (
@@ -68,5 +68,6 @@ class Worker {
         db.update("delete from inbox where received < now()-interval '7 days'");
         db.update("delete from events where received < now()-interval '7 days'");
         db.update("delete from conflicts where detected < now()-interval '7 days'");
+        db.update("delete from project_audit where created_at < now()-interval '7 days'");
     }
 }

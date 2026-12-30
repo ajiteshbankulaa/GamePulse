@@ -31,6 +31,7 @@ services:
     image: gamepulse-core
     environment:
       DB_PASSWORD: local-demo
+      WORKSPACE_OWNER: ${WORKSPACE_OWNER:-}
       WRITE_KEY: demo-city
       OTHER_KEY: demo-other
       OWNER_KEY: demo-owner

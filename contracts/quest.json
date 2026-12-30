@@ -1,0 +1,1 @@
+{"name":"quest_completed","version":1,"properties":{"difficulty":{"type":"enum","values":["easy","normal","hard"]},"duration_s":{"type":"number","min":0,"max":3600},"bonus":{"type":"boolean"}}}

@@ -27,13 +27,14 @@ final class Contract {
         return at;
     }
 
-    static void validate(JsonNode batch, Instant now) {
+    static void validate(JsonNode batch, Instant now, String scope, Map<String,JsonNode> definitions) {
         fields(batch,"schema_version","batch_id","sent_at","game_build","environment","server_session_id","events");
         require(batch.path("schema_version").isInt() && batch.path("schema_version").asInt() == 1);
         id(batch,"batch_id");
         id(batch,"server_session_id");
         time(batch,"sent_at",now);
-        require(batch.path("environment").asString("").equals("synthetic"));
+        require(scope.endsWith("/" + batch.path("environment").asString("")) &&
+                Set.of("synthetic","test").contains(batch.path("environment").asString("")));
         require(batch.path("game_build").asString("").matches("v[0-9]{1,4}\\.[0-9]{1,4}"));
         var events = batch.path("events");
         require(events.isArray() && events.size() > 0 && events.size() <= 100);
@@ -43,21 +44,10 @@ final class Contract {
             require(seen.add(id(event,"event_id")));
             id(event,"session_id");
             time(event,"occurred_at",now);
-            require(event.path("version").isInt() && event.path("version").asInt() == 1);
+            require(event.path("version").isInt() && event.path("name").isString());
             require(event.path("sequence").isInt() && event.path("sequence").asInt() > 0);
-            var props = event.path("properties");
-            switch (event.path("name").asString("")) {
-                case "session_started", "tutorial_skipped" -> fields(props);
-                case "tutorial_step_completed" -> {
-                    fields(props,"step");
-                    require(props.path("step").isInt() && props.path("step").asInt() == 1);
-                }
-                case "attack_resolved" -> {
-                    fields(props,"success");
-                    require(props.path("success").isBoolean());
-                }
-                default -> throw new IllegalArgumentException();
-            }
+            String key = event.path("name").asString() + ":" + event.path("version").asInt();
+            Definition.match(definitions.get(key), event.path("properties"));
         }
     }
 }
