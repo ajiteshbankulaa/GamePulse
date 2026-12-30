@@ -1,0 +1,2 @@
+# Contributing
+License selection is pending. Please discuss scope before submitting code. Use synthetic fixtures only. Do not include credentials, private game assets or player records. Include a failing example, the smallest related change, tests and an explanation of any query, cost or privacy impact. Keep protocol additions versioned. Use forward-only migrations. Verify the quickstart and document known gaps. Do not create releases until licensing and publication are approved.
