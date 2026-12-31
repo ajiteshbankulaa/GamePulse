@@ -49,7 +49,7 @@ class Catalog {
 
     String issue(String slug, boolean rotate) {
         if (!Definition.identifier(slug)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        String scope = "local/" + slug + "/test";
+        String scope = "local/" + slug + (slug.equals("city_live") ? "/live" : "/test");
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = "gp_" + HexFormat.of().formatHex(bytes);

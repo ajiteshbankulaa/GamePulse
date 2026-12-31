@@ -97,15 +97,15 @@ local function new(config)
         if not queue[1] then return end
         if not pending then
             local batch = {schema_version=1, batch_id=config.id(), sent_at=config.utc(),
-                game_build=config.build, environment=if config.schemas then "test" else "synthetic", server_session_id=server, events={}}
+                game_build=config.build, environment=if config.schemas then (config.environment or "test") else "synthetic", server_session_id=server, events={}}
             local length = #config.encode(batch)
             for i=1,math.min(100,#queue) do
                 length += queue[i].bytes+1
-                if length > 65536 then break end
+                if length > (config.batchBytes or 65536) then break end
                 table.insert(batch.events,queue[i].data)
             end
             local body = config.encode(batch)
-            if #batch.events == 0 or #body > 65536 then remove(1,true) return end
+            if #batch.events == 0 or #body > (config.batchBytes or 65536) then remove(1,true) return end
             pending = {body=body, count=#batch.events}
         end
         busy = true

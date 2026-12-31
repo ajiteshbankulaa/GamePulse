@@ -99,8 +99,8 @@ export function Report({
   const metrics = Object.keys(schema.properties).filter((k) =>
     numeric(schema.properties[k]),
   );
-  const [dimension, setDimension] = useState(dims[0] || ""),
-    [measure, setMeasure] = useState(metrics[0] || ""),
+  const [dimension, setDimension] = useState(schema.name === "mutation_roll" && dims.includes("weather") ? "weather" : dims[0] || ""),
+    [measure, setMeasure] = useState(schema.name === "city_attack" && metrics.includes("coins") ? "coins" : metrics[0] || ""),
     [hours, setHours] = useState(24);
   const [filter, setFilter] = useState(""),
     [value, setValue] = useState(""),
@@ -275,6 +275,19 @@ export function Report({
               </section>
             ))}
           </div>
+          {schema.name === "mutation_roll" && measure === "random_success" && (
+            <section className="panel">
+              <h2>How often did a random roll produce a mutation?</h2>
+              <p>Guaranteed weather infusions are excluded. A bench fallback counts as a failed random roll. Upgrades and boosts can affect comparisons.</p>
+              {groups.map((row) => (
+                <p key={row.category}>
+                  <strong>{row.category} · {fmt((row.average ?? 0) * 100)}%</strong>{" "}
+                  ({fmt(row.total)} of {fmt(row.events)} rolls)
+                  {row.events < 30 && " · Small sample"}
+                </p>
+              ))}
+            </section>
+          )}
           <div className="columns">
             <section className="panel">
               <div className="flex">

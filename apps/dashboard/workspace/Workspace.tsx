@@ -29,8 +29,11 @@ function Funnel({
     m: number,
   ) => Promise<{ started: number; converted: number }>;
 }) {
-  const [start, setStart] = useState(keyOf(schemas[0])),
-    [end, setEnd] = useState(keyOf(schemas[1])),
+  const city = ["session_started:1", "city_attack:1"].every((key) =>
+    schemas.some((schema) => keyOf(schema) === key),
+  );
+  const [start, setStart] = useState(city ? "session_started:1" : keyOf(schemas[0])),
+    [end, setEnd] = useState(city ? "city_attack:1" : keyOf(schemas[1])),
     [minutes, setMinutes] = useState(10),
     [hours, setHours] = useState(24);
   const [result, setResult] = useState<{
@@ -42,16 +45,19 @@ function Funnel({
     let stop = false;
     setResult(undefined);
     setError(false);
-    if (start !== end)
-      read(start, end, hours, minutes)
+    const load = () => read(start, end, hours, minutes)
         .then((x) => {
-          if (!stop) setResult(x);
+          if (!stop) { setResult(x); setError(false); }
         })
         .catch(() => {
           if (!stop) setError(true);
         });
+    if (start === end) return;
+    load();
+    const timer = setInterval(load, 15000);
     return () => {
       stop = true;
+      clearInterval(timer);
     };
   }, [start, end, hours, minutes, read]);
   const options = schemas.map((d) => (
@@ -297,7 +303,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             e.preventDefault();
             run(async () => {
               const list = await api("", "GET", undefined, secret);
-              await choose(list[0] || "", secret);
+              await choose(list.includes("city_live") ? "city_live" : list[0] || "", secret);
               setProjects(list);
               setOwner(secret);
               setSecret("");
@@ -319,7 +325,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             }}
           />
           <p>
-            Use the owner key from your private GamePulse .env file. It stays in
+            For the personal desktop use STAGE_OWNER from infra/stage/.env.stage. Your key stays in
             this tab until you sign out or refresh.
           </p>
           <label>
@@ -362,7 +368,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
               ? "Synthetic sandbox"
               : analyst
                 ? "Analyst · Read only"
-                : "Owner · Test"}
+                : project === "city_live" ? "Owner · Live" : "Owner · Test"}
           </small>
         </div>
         <nav>
@@ -427,7 +433,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           <Signal activity={page + selected + activity} />
           <div className="flex top">
             <span className="pill">
-              {box ? "Synthetic demo" : "Private · Test data"}
+              {box ? "Synthetic demo" : project === "city_live" ? "Private · Live" : "Private · Test data"}
             </span>
             <button onClick={() => setDark((v) => !v)}>
               {dark ? "☀ Light" : "☾ Dark"}
@@ -479,7 +485,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
               <h2>Create a project</h2>
               <p>
                 Each project has separate schemas, events and a write-only key.
-                Only test events are accepted.
+                Only city_live accepts live events. Other projects accept test events.
               </p>
               <label>
                 Project name

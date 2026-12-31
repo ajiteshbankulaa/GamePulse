@@ -34,7 +34,7 @@ final class Contract {
         id(batch,"server_session_id");
         time(batch,"sent_at",now);
         require(scope.endsWith("/" + batch.path("environment").asString("")) &&
-                Set.of("synthetic","test").contains(batch.path("environment").asString("")));
+                Set.of("synthetic","test","live").contains(batch.path("environment").asString("")));
         require(batch.path("game_build").asString("").matches("v[0-9]{1,4}\\.[0-9]{1,4}"));
         var events = batch.path("events");
         require(events.isArray() && events.size() > 0 && events.size() <= 100);

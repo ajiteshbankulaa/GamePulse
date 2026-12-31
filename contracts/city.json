@@ -1,0 +1,156 @@
+[
+  {
+    "name": "session_started",
+    "version": 1,
+    "properties": {
+      "studio": {
+        "type": "boolean"
+      }
+    }
+  },
+  {
+    "name": "session_ended",
+    "version": 1,
+    "properties": {
+      "duration_s": {
+        "type": "integer",
+        "min": 0,
+        "max": 1000000000
+      }
+    }
+  },
+  {
+    "name": "core_started",
+    "version": 1,
+    "properties": {
+      "kind": {
+        "type": "enum",
+        "values": [
+          "tornado",
+          "meteor",
+          "storm",
+          "volcano",
+          "tsunami",
+          "blackhole",
+          "other"
+        ]
+      }
+    }
+  },
+  {
+    "name": "city_attack",
+    "version": 1,
+    "properties": {
+      "kind": {
+        "type": "enum",
+        "values": [
+          "tornado",
+          "meteor",
+          "storm",
+          "volcano",
+          "tsunami",
+          "blackhole",
+          "other"
+        ]
+      },
+      "weather": {
+        "type": "enum",
+        "values": [
+          "clear",
+          "stormsurge",
+          "meteorshower",
+          "volcanicheat",
+          "tidalmoon",
+          "singularity",
+          "other"
+        ]
+      },
+      "coins": {
+        "type": "integer",
+        "min": 0,
+        "max": 1000000000
+      },
+      "lots": {
+        "type": "integer",
+        "min": 0,
+        "max": 1000000000
+      },
+      "level": {
+        "type": "integer",
+        "min": 0,
+        "max": 1000000000
+      },
+      "mutated": {
+        "type": "boolean"
+      }
+    }
+  },
+  {
+    "name": "mutation_roll",
+    "version": 1,
+    "properties": {
+      "kind": {
+        "type": "enum",
+        "values": [
+          "tornado",
+          "meteor",
+          "storm",
+          "volcano",
+          "tsunami",
+          "blackhole",
+          "other"
+        ]
+      },
+      "weather": {
+        "type": "enum",
+        "values": [
+          "clear",
+          "stormsurge",
+          "meteorshower",
+          "volcanicheat",
+          "tidalmoon",
+          "singularity",
+          "other"
+        ]
+      },
+      "random_success": {
+        "type": "integer",
+        "min": 0,
+        "max": 1
+      },
+      "bench": {
+        "type": "boolean"
+      }
+    }
+  },
+  {
+    "name": "weather_infusion",
+    "version": 1,
+    "properties": {
+      "kind": {
+        "type": "enum",
+        "values": [
+          "tornado",
+          "meteor",
+          "storm",
+          "volcano",
+          "tsunami",
+          "blackhole",
+          "other"
+        ]
+      },
+      "weather": {
+        "type": "enum",
+        "values": [
+          "clear",
+          "stormsurge",
+          "meteorshower",
+          "volcanicheat",
+          "tidalmoon",
+          "singularity",
+          "other"
+        ]
+      }
+    }
+  }
+]
