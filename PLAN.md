@@ -58,3 +58,7 @@ Implemented the seven release analysis tools. Next gate is a private published R
 ## Return risk and collector security
 
 Next verify real quota headroom, credential rotation and point-in-time accuracy on a private place. No active treatment. Future Python jobs can train more complex models if they beat the smoothed baseline.
+
+## Local analyst
+
+Next collect an independent retrieval benchmark with release-note paraphrases and unsupported questions. Freeze prediction-time features before evaluating real releases. Defer automated model promotion, player-level clustering and persistent vector indexing until data coverage and accuracy warrant them.

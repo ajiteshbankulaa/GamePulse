@@ -65,3 +65,7 @@ The worker profile runs alongside the API for the demo. POST 202 means PostgreSQ
 
 ## Development
 Read [the walkthrough](docs/DEMO.md) and [contribution guide](CONTRIBUTING.md). Keep data synthetic. No hosted service, SDK release or live integration is enabled.
+
+## Local analyst
+
+See [Ask GamePulse and Model checks](docs/ASK.md) for optional local language models, hybrid retrieval, privacy boundaries and forecast evaluation.

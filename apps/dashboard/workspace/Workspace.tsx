@@ -161,7 +161,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
       if (demo) throw Error("This project is offline.");
       const [route, params] = path.split("?");
       const r = await fetch(
-        "/control?path=" +
+        (route.endsWith("/ask") ? "/ask?path=" : "/control?path=") +
           encodeURIComponent(route) +
           (params ? "&" + params : ""),
         {

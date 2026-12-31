@@ -1,3 +1,4 @@
+import { Ask } from "./Ask";
 import { forecast, anomalies, difference, wilson } from "./statistics";
 import { useEffect, useState } from "react";
 import type { Group } from "./Review";
@@ -348,6 +349,8 @@ export function Workbench({
     "Experiments",
     "Return risk",
     "Anomalies",
+    "Ask GamePulse",
+    "Model checks",
   ];
   return (
     <div className="work">
@@ -362,7 +365,16 @@ export function Workbench({
         <p>Loading history</p>
       ) : (
         <>
-          {view !== 5 && view !== 9 && (
+          {view >= 12 && (
+            <Ask
+              key={view}
+              diagnostics={view === 13}
+              run={(question) =>
+                api("/" + project + "/ask", "POST", { question })
+              }
+            />
+          )}
+          {view < 12 && view !== 5 && view !== 9 && (
             <>
               <div className="controls">
                 <label>

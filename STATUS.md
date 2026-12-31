@@ -54,3 +54,7 @@ Local V6 project reports, notes, filters, dashboard, frequency, first session ec
 ## Return risk and collector security
 
 Implemented D7 absence estimates, chronological Brier evaluation, rule segments, D1 outliers, Newcombe differences, writer isolation, rolling bridge budget and token compaction. Local tests passed. Windows launcher syntax checked only. See docs/INTERVIEW_ANALYTICS.md.
+
+## Local analyst
+
+Ask GamePulse and Model checks are running in the optional local AI profile. MiniLM, pgvector hybrid retrieval, Qwen generation, isolated notes, denied writers and desktop/mobile tests passed. The preview walk-forward Brier scores were 0.120430 overall, 0.117813 by attack group and 0.117720 with D1 bands. No live Roblox validation or external inference. See docs/ASK.md.

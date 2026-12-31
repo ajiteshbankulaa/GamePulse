@@ -124,6 +124,8 @@ export function Review({
     "Experiments",
     "Return risk",
     "Anomalies",
+    "Ask GamePulse",
+    "Model checks",
   ];
   const filtered = all.filter(
     (g) =>
