@@ -21,6 +21,7 @@ jobs:
           npm test --prefix infra/edge
           npm ci --prefix sdk/roblox
           npm test --prefix sdk/roblox
+          node apps/dashboard/statistics.test.mjs
       - run: |
           python tools/setup.py
           docker compose --profile demo up -d --build

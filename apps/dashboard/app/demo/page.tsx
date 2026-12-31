@@ -180,7 +180,7 @@ export default function Page() {
       </header>
       <main id="overview">
         <div className="line">
-          <span className="tag">Synthetic demo</span> City Sandbox
+          <span className="tag">Test project</span> Onboarding
         </div>
         <div className="line title">
           <h1>First attack</h1>
@@ -213,7 +213,7 @@ export default function Page() {
               : "Loading sessions…"}
           </p>
         ) : !rows.length ? (
-          <p>No mature sessions. Seed the demo or widen the range.</p>
+          <p>No sessions have reached the ten minute mark. Try a wider time range.</p>
         ) : (
           <>
             <section className="stats">

@@ -19,7 +19,7 @@ async function sample() {
             observed,
             path,
             n,
-            d1: count([38, 34, 28][i] + lift),
+            d1: count((i === 0 && offset === 2 ? 11 : [38, 34, 28][i]) + lift),
             d3: count([21, 22, 17][i] + lift),
             d7: count([12, 14, 10][i] + lift),
             d14: count([10, 11, 8][i] + lift),

@@ -122,6 +122,8 @@ export function Review({
     "Frequency",
     "Economy",
     "Experiments",
+    "Return risk",
+    "Anomalies",
   ];
   const filtered = all.filter(
     (g) =>
@@ -287,13 +289,6 @@ export function Review({
           <>
             <div className="rhead">
               <h1>{pages[view]}</h1>
-              <span>
-                {project === "preview"
-                  ? "Example workspace"
-                  : project === "city_live"
-                    ? "Live project"
-                    : "Test project"}
-              </span>
               <button onClick={reset}>Reset</button>
               <button
                 className="download"

@@ -158,7 +158,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
   const active = schemas.find((s) => keyOf(s) === selected);
   const api = useCallback(
     async (path: string, method = "GET", data?: unknown, auth = owner) => {
-      if (demo) throw Error("The public sandbox is offline.");
+      if (demo) throw Error("This project is offline.");
       const [route, params] = path.split("?");
       const r = await fetch(
         "/control?path=" +
@@ -257,7 +257,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
       );
     if (box) {
       if (schemas.length >= 100)
-        throw Error("This sandbox is full. Reload to reset.");
+        throw Error("This project is full. Reload to reset.");
       box.generate(d);
     } else await api("/" + project + "/schemas", "POST", d);
     setSchemas([...schemas, d]);
@@ -340,7 +340,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           </label>
           {error && <p role="alert">{error}</p>}
           <button className="primary">Open workspace</button>
-          <a href="/demo">Open onboarding example</a>
+          <a href="/demo">View onboarding report</a>
         </form>
       </div>
     );
@@ -366,7 +366,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           )}
           <small>
             {box
-              ? "Example workspace"
+              ? "Test project"
               : analyst
                 ? "Analyst · Read only"
                 : project === "city_live" ? "Owner · Live" : "Owner · Test"}
@@ -422,7 +422,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             </>
           ) : (
             <>
-              <a href="/demo">Onboarding example</a>
+              <a href="/demo">Onboarding report</a>
               <button onClick={() => run(() => signout(owner))}>
                 Sign out
               </button>
@@ -435,7 +435,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           <Signal activity={page + selected + activity} />
           <div className="flex top">
             <span className="pill">
-              {box ? "Example workspace" : project === "city_live" ? "Live project" : "Test project"}
+              {box ? "Test project" : project === "city_live" ? "Live project" : "Test project"}
             </span>
             <button onClick={() => setDark((v) => !v)}>
               {dark ? "☀ Light" : "☾ Dark"}

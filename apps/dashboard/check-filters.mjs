@@ -3,9 +3,19 @@ import assert from "node:assert/strict";
 const browser=await chromium.launch({channel:"msedge"});
 try {
  const p=await browser.newPage({viewport:{width:1440,height:960}});
+ const checkCopy=async()=>{
+   const visible=await p.title()+" "+await p.locator("body").innerText();
+   assert.doesNotMatch(visible,/synthetic|demo|sandbox|example workspace/i);
+ };
+ for(const path of ["/","/demo"]){
+   await p.goto("http://127.0.0.1:13100"+path);
+   await p.locator("h1").first().waitFor({timeout:6000});
+   await checkCopy();
+ }
  await p.goto("http://127.0.0.1:13100/preview");
  p.setDefaultTimeout(6000);
  await p.locator(".curve").waitFor();
+ await checkCopy();
  await p.screenshot({path:"../../.local/filters.png"});
  const rows=p.locator(".review tbody tr");
  assert.equal(await rows.count(),28);
@@ -31,6 +41,7 @@ try {
  assert.equal(await rows.count(),1);
  const click=name=>p.getByRole("button",{name,exact:true}).click();
  await click("Query builder");
+ await checkCopy();
  await click("Add condition");
  await click("Add condition");
  await p.getByLabel("Filter field").last().selectOption("path");
@@ -55,6 +66,13 @@ try {
  await p.screenshot({path:"../../.local/builder.png"});
  await click("Experiments");
  await p.getByText(/No split imbalance/).waitFor();
+ await p.getByText(/Newcombe interval/).waitFor();
+ await click("Return risk");
+ await p.getByText("Brier score",{exact:true}).waitFor();
+ await p.screenshot({path:"../../.local/risk.png"});
+ await click("Anomalies");
+ await p.getByText("Drop",{exact:true}).first().waitFor();
+ console.log("PASS return risk, anomaly flag and experiment interval");
  console.log("PASS saved queries, filters, pin, reload, experiment split");
  console.log("PASS segment, metric, comparison, count mode, date, CSV, reset, mobile and search")
 }finally{await browser.close()}

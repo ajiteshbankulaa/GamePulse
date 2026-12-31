@@ -50,3 +50,7 @@ Release review now runs in the private dashboard. Flyway V5 applied locally. Thr
 ## Personal analytics workbench
 
 Local V6 project reports, notes, filters, dashboard, frequency, first session economy and experiment analysis implemented. Local Java, bridge, Edge, Luau and Rojo checks passed. No live profile or published game verification. See docs/RELEASE_REVIEW.md for verification and limitations.
+
+## Return risk and collector security
+
+Implemented D7 absence estimates, chronological Brier evaluation, rule segments, D1 outliers, Newcombe differences, writer isolation, rolling bridge budget and token compaction. Local tests passed. Windows launcher syntax checked only. See docs/INTERVIEW_ANALYTICS.md.

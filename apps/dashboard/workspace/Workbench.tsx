@@ -1,3 +1,4 @@
+import { forecast, anomalies, difference, wilson } from "./statistics";
 import { useEffect, useState } from "react";
 import type { Group } from "./Review";
 
@@ -89,13 +90,8 @@ function select(rows: Group[], q: Report) {
   );
 }
 export function interval(h: number, n: number) {
-  if (!n) return "N/A";
-  const z = 1.96,
-    p = h / n,
-    d = 1 + (z * z) / n,
-    c = (p + (z * z) / (2 * n)) / d,
-    w = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
-  return pct(Math.max(0, c - w)) + " to " + pct(Math.min(1, c + w));
+  const bounds = wilson(h, n);
+  return bounds ? bounds.map(pct).join(" to ") : "N/A";
 }
 function measure(rows: Group[], metric: Report["metric"]) {
   let n = count(rows),
@@ -340,6 +336,9 @@ export function Workbench({
   );
   const sizes = arms.map(count),
     total = sizes[0] + sizes[1];
+  const gap = difference(measure(arms[0], "d7"), measure(arms[1], "d7"));
+  const prediction = view === 10 ? forecast(filtered) : null;
+  const alerts = view === 11 ? anomalies(filtered) : [];
   const titles = [
     "Query builder",
     "Dashboard",
@@ -347,18 +346,13 @@ export function Workbench({
     "Frequency",
     "Economy",
     "Experiments",
+    "Return risk",
+    "Anomalies",
   ];
   return (
     <div className="work">
       <div className="rhead">
         <h1>{titles[view - 4]}</h1>
-        <span>
-          {preview
-            ? "Example workspace"
-            : project === "city_live"
-              ? "Live project"
-              : "Test project"}
-        </span>
       </div>
       {failed && (
         <p role="alert">Refresh failed. Displayed data may be stale.</p>
@@ -802,6 +796,122 @@ export function Workbench({
               />
             </>
           )}
+          {view === 10 && (
+            <>
+              <div className="tableTitle">
+                <h2>Who is less likely to return on day seven?</h2>
+              </div>
+              <p>
+                Estimates use completed first sessions. Missing day seven does
+                not mean a player has quit permanently.
+              </p>
+              {!prediction ? (
+                <p>
+                  Waiting for seven mature entry dates and 100 completed first
+                  sessions.
+                </p>
+              ) : (
+                <>
+                  <Grid
+                    headers={[
+                      "First session",
+                      "Training players",
+                      "D7 absence risk",
+                      "Awaiting D7",
+                      "Expected absences",
+                    ]}
+                    values={prediction.groups
+                      .filter((g) => g.n || g.pending)
+                      .map((g) => [
+                        paths[g.path],
+                        num(g.n),
+                        g.n >= 30 ? pct(g.risk) : "Too few players",
+                        num(g.pending),
+                        g.n >= 30 && g.pending
+                          ? num(g.pending * g.risk)
+                          : "N/A",
+                      ])}
+                  />
+                  <p>
+                    Estimates combine observed outcomes for each attack group
+                    with 30 observations at the overall rate. The model excludes
+                    missing exits.
+                  </p>
+                  <h2>Does first session behavior improve predictions?</h2>
+                  {prediction.score ? (
+                    <>
+                      <p>
+                        Last seven mature entry dates from{" "}
+                        {day(prediction.score.cutoff)} UTC,{" "}
+                        {num(prediction.score.n)} players. Lower Brier scores
+                        are better.
+                      </p>
+                      <Grid
+                        headers={["Model", "Brier score"]}
+                        values={[
+                          [
+                            "Attack segments",
+                            prediction.score.model.toFixed(5),
+                          ],
+                          ["Overall average", prediction.score.base.toFixed(5)],
+                        ]}
+                      />
+                      <p>
+                        {prediction.score.model < prediction.score.base
+                          ? "Segments scored better on this window."
+                          : "The overall average matched or beat the segments. Use the average for planning."}
+                      </p>
+                    </>
+                  ) : (
+                    <p>More history needed for a separate evaluation period.</p>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {view === 11 && (
+            <>
+              <div className="tableTitle">
+                <h2>Unusual changes in day one retention</h2>
+                <span>{alerts.filter((a) => a.flag).length} flagged dates</span>
+              </div>
+              <p>
+                Each entry date needs 50 players and a complete return day. The
+                baseline uses 7 to 14 earlier qualifying dates. Scores of 3.5 or
+                more in either direction warrant a closer look.
+              </p>
+              {!alerts.length ? (
+                <p>Waiting for eight qualifying dates.</p>
+              ) : (
+                <Grid
+                  headers={[
+                    "Entry date UTC",
+                    "Players",
+                    "D1 rate",
+                    "Prior median",
+                    "Score",
+                    "Review",
+                  ]}
+                  values={alerts.map((a) => [
+                    day(a.day),
+                    num(a.n),
+                    pct(a.rate),
+                    pct(a.center),
+                    num(a.z),
+                    a.flag ? (
+                      <strong>{a.z < 0 ? "Drop" : "Increase"}</strong>
+                    ) : (
+                      "Typical"
+                    ),
+                  ])}
+                />
+              )}
+              <p>
+                Check missing server uploads, audience changes and releases
+                before attributing a shift to gameplay.
+              </p>
+            </>
+          )}
           {view === 9 && (
             <>
               <div className="controls">
@@ -860,11 +970,25 @@ export function Workbench({
                       ];
                     })}
                   />
+                  <h2>Day seven retention difference</h2>
+                  <p>
+                    {gap
+                      ? "B minus A is " +
+                        num(100 * gap[0]) +
+                        " percentage points. The 95% Newcombe interval is " +
+                        num(100 * gap[1]) +
+                        " to " +
+                        num(100 * gap[2]) +
+                        " points. " +
+                        (gap[1] <= 0 && gap[2] >= 0
+                          ? "The interval includes zero."
+                          : "Check the split and exposure quality before acting.")
+                      : "Waiting for mature players in both arms."}
+                  </p>
                   <p>
                     All builds and dates. Only recorded exposures with exits
                     count. Check missing exits and group assignment before
-                    interpreting a difference. Intervals describe each arm
-                    separately.
+                    interpreting a difference.
                   </p>
                 </>
               )}

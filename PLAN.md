@@ -54,3 +54,7 @@ Implemented release review pilot. Next gate is private server reconciliation, er
 ## Personal analytics workbench
 
 Implemented the seven release analysis tools. Next gate is a private published Roblox test of coin flow, repeat joins, cross-build return, erasure and DataStore budget. Keep experiments disabled until a real treatment is reviewed.
+
+## Return risk and collector security
+
+Next verify real quota headroom, credential rotation and point-in-time accuracy on a private place. No active treatment. Future Python jobs can train more complex models if they beat the smoothed baseline.
