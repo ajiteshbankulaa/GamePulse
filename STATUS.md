@@ -38,3 +38,5 @@ Next sessions should record commands, results, tradeoffs and review requirements
 Desktop importer passed simulated 12-hour SQLite recovery and loopback HTTP checks. See [results](infra/edge/README.md). No provider deployed.
 
 Oracle rehearsal on local x86 passed broker metadata persistence across replacement, gateway smoke before and after, and restricted-role restore. ARM, cloud capacity and billing remain unverified. See [Oracle checklist](docs/ORACLE.md).
+
+Current scope supersedes cloud plans. [Personal local analytics](docs/PERSONAL.md) only. No provisioning, paid hosting or product expansion. Next gate is a separate Studio test after owner approval.

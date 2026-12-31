@@ -42,3 +42,5 @@ The generic local control plane supports a private owner, separate test projects
 Next relay gate is an isolated synthetic HTTPS lease service with full validation and a disposable Java/Kafka/PostgreSQL recovery run. Confirm free plan and US processing before provisioning.
 
 Oracle selected for the US pilot. Follow [free account and capacity checks](docs/ORACLE.md) before any provisioning.
+
+Current scope supersedes cloud plans. [Personal local analytics](docs/PERSONAL.md) only. No provisioning, paid hosting or product expansion. Next gate is a separate Studio test after owner approval.
