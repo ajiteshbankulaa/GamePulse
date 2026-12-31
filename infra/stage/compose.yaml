@@ -90,7 +90,42 @@ services:
       CORE: http://core:8080
     depends_on: [core]
     ports: ["127.0.0.1:13100:3000"]
-    networks: [management]
+    networks: [management, questions]
+  analyst:
+    profiles: [ai]
+    build: ../../services/analyst
+    <<: *harden
+    restart: unless-stopped
+    depends_on:
+      vectors:
+        condition: service_healthy
+      models:
+        condition: service_started
+    networks: [questions, inference, retrieval]
+  vectors:
+    profiles: [ai]
+    image: pgvector/pgvector:0.8.1-pg16@sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337
+    restart: unless-stopped
+    entrypoint: ["/bin/sh","-ec","export POSTGRES_PASSWORD=$$(cat /proc/sys/kernel/random/uuid); exec docker-entrypoint.sh postgres -c hba_file=/etc/vector-hba.conf"]
+    tmpfs:
+      - /var/lib/postgresql/data:size=256m
+    volumes:
+      - ./vector-hba.conf:/etc/vector-hba.conf:ro
+      - ./vectors.sql:/docker-entrypoint-initdb.d/vectors.sql:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","postgres"]
+      interval: 3s
+      retries: 25
+    networks: [retrieval]
+  models:
+    profiles: [ai]
+    image: ollama/ollama:0.12.11@sha256:3d8a05e3432d50ea57594fabe971e46cc8fe963a0f9f8c40400bd56cd5388e47
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+    volumes: [models:/root/.ollama]
+    networks: [inference]
   gateway:
     <<: *harden
     image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
@@ -102,9 +137,13 @@ services:
     ports: ["127.0.0.1:18100:8080"]
     networks: [ingress]
 networks:
+  questions: {internal: true}
+  inference: {internal: true}
+  retrieval: {internal: true}
   storage: {internal: true}
   stream: {internal: true}
   management: {}
   ingress: {}
 volumes:
   pg: {}
+  models: {external: true, name: gpstage_models}
