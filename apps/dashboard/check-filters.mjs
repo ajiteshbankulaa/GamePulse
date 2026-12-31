@@ -29,5 +29,32 @@ try {
  await p.getByText("City records",{exact:true}).first().click();
  await p.getByLabel("Disaster").fill("Tornado");
  assert.equal(await rows.count(),1);
+ const click=name=>p.getByRole("button",{name,exact:true}).click();
+ await click("Query builder");
+ await click("Add condition");
+ await click("Add condition");
+ await p.getByLabel("Filter field").last().selectOption("path");
+ await p.getByLabel("Filter value").last().selectOption("repeat");
+ assert.equal(await rows.count(),1);
+ await p.getByLabel("Match",{exact:true}).selectOption("any");
+ assert.equal(await rows.count(),3);
+ await p.getByLabel("Report name").fill("Repeat visits");
+ await click("Save report");
+ await click("Pin to dashboard");
+ await click("Dashboard");
+ await p.getByRole("heading",{name:"Repeat visits"}).waitFor();
+ await p.reload();
+ await click("Dashboard");
+ await p.getByRole("heading",{name:"Repeat visits"}).waitFor();
+ await click("Edit");
+ await p.getByLabel("Measure").selectOption("net");
+ await p.getByLabel("Group by").selectOption("path");
+ assert.equal(await p.locator("body").evaluate(b=>b.scrollWidth),390);
+ await p.screenshot({path:"../../.local/builder-mobile.png",fullPage:true});
+ await p.setViewportSize({width:1360,height:900});
+ await p.screenshot({path:"../../.local/builder.png"});
+ await click("Experiments");
+ await p.getByText(/No split imbalance/).waitFor();
+ console.log("PASS saved queries, filters, pin, reload, experiment split");
  console.log("PASS segment, metric, comparison, count mode, date, CSV, reset, mobile and search")
 }finally{await browser.close()}

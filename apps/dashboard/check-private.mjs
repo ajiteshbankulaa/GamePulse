@@ -20,6 +20,8 @@ try {
       if(url.origin !== "http://127.0.0.1:13100") return route.abort();
       if(url.searchParams.get("path")==="/city_live/cohorts")
         url.searchParams.set("path","/"+project+"/cohorts");
+      if(url.searchParams.get("path")==="/city_live/settings")
+        url.searchParams.set("path","/"+project+"/settings");
       return route.continue({url:url.href});
     });
     await page.goto("http://127.0.0.1:13100/");
@@ -33,6 +35,19 @@ try {
       await page.getByRole("heading",{name,exact:true,level:1}).waitFor();
     }
     await page.getByText("tornado",{exact:true}).waitFor();
+    const nav=name=>page.locator(".review nav").getByText(name,{exact:true}).click();
+    await nav("Dashboard");
+    await page.getByRole("heading",{name:"Active",exact:true}).waitFor();
+    await nav("Economy");
+    await page.getByText("50,000",{exact:true}).first().waitFor();
+    await nav("Frequency");
+    await page.getByText("60%",{exact:true}).first().waitFor();
+    await nav("Experiments");
+    await page.getByText(/Check assignment/).waitFor();
+    await nav("Releases");
+    await page.getByLabel("Release note",{exact:true}).fill("Changes "+width);
+    await page.getByRole("button",{name:"Save note"}).click();
+    await page.getByText("Changes "+width,{exact:true}).waitFor();
     await page.getByRole("button",{name:/Event explorer/}).click();
     const projects = page.getByLabel("Current project");
     await projects.waitFor();

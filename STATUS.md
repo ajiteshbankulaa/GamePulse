@@ -46,3 +46,7 @@ Private browser tests passed at widths 1360 and 390 against disposable data thro
 Release review prototype verified in Edge across two update selections and three tabs. Synthetic design only. No cross-session tracking enabled.
 
 Release review now runs in the private dashboard. Flyway V5 applied locally. Three JUnit tests, SDK and simulated cohort restart/erasure, Rojo build, gateway smoke, SQL revision replay and Edge browser checks at 1360 and 390 passed. Live key profile absent. No publication or real DataStore verification.
+
+## Personal analytics workbench
+
+Local V6 project reports, notes, filters, dashboard, frequency, first session economy and experiment analysis implemented. Local Java, bridge, Edge, Luau and Rojo checks passed. No live profile or published game verification. See docs/RELEASE_REVIEW.md for verification and limitations.

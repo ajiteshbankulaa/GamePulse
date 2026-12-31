@@ -340,7 +340,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           </label>
           {error && <p role="alert">{error}</p>}
           <button className="primary">Open workspace</button>
-          <a href="/demo">View synthetic onboarding demo →</a>
+          <a href="/demo">Open onboarding example</a>
         </form>
       </div>
     );
@@ -366,7 +366,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           )}
           <small>
             {box
-              ? "Synthetic sandbox"
+              ? "Example workspace"
               : analyst
                 ? "Analyst · Read only"
                 : project === "city_live" ? "Owner · Live" : "Owner · Test"}
@@ -422,7 +422,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             </>
           ) : (
             <>
-              <a href="/demo">Onboarding demo</a>
+              <a href="/demo">Onboarding example</a>
               <button onClick={() => run(() => signout(owner))}>
                 Sign out
               </button>
@@ -435,7 +435,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           <Signal activity={page + selected + activity} />
           <div className="flex top">
             <span className="pill">
-              {box ? "Synthetic demo" : project === "city_live" ? "Private · Live" : "Private · Test data"}
+              {box ? "Example workspace" : project === "city_live" ? "Live project" : "Test project"}
             </span>
             <button onClick={() => setDark((v) => !v)}>
               {dark ? "☀ Light" : "☾ Dark"}

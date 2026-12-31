@@ -50,3 +50,7 @@ Personal launch uses a read-only Roblox sorted-map bridge and local Compose. Clo
 Product priority is [release reviews and player behavior](docs/RELEASE_REVIEW.md). Validate longitudinal measurement before claiming retention.
 
 Implemented release review pilot. Next gate is private server reconciliation, erasure and shared budget checks in docs/RELEASE_REVIEW.md. No additional Open Cloud permissions.
+
+## Personal analytics workbench
+
+Implemented the seven release analysis tools. Next gate is a private published Roblox test of coin flow, repeat joins, cross-build return, erasure and DataStore budget. Keep experiments disabled until a real treatment is reviewed.
