@@ -15,6 +15,22 @@ def verify():
     try:
         for schema in bridge.schemas:
             smoke.control(smoke.base + "/schemas", schema)
+        today = int(time.time() // 86400)
+        group = dict(build="v18",path="repeat",n=100,d1=38,d3=21,d7=12,d14=0,d30=0,
+                     city=3000,lab=1500,seconds=12000,coins=42000,attacks=220)
+        snapshot = dict(day=today-10,observed=today,revision=3,
+                        groups=[group,dict(group,build="v17",d7=14)])
+        target = smoke.base + "/cohorts"
+        def publish(data):
+            page = {"items":[{"id":"day_"+str(data["day"]),"value":json.dumps(data)}]}
+            bridge.scan(lambda _:page,None,{},"test",lambda row: bridge.local(target,smoke.owner,row))
+        publish(snapshot)
+        publish(snapshot)
+        publish(dict(snapshot,revision=2,groups=[]))
+        assert len(smoke.control(target)["rows"])==2
+        assert not smoke.control("/city_live/cohorts", token=writer, expected=401)
+        smoke.control(target,dict(snapshot,groups=[dict(group,d7=101)]),expected=400)
+        print("PASS snapshot replay, delayed revision, invalid count and writer denial")
         batch = smoke.envelope()
         batch["events"] = []
         now = datetime.now(timezone.utc)

@@ -42,3 +42,7 @@ Oracle rehearsal on local x86 passed broker metadata persistence across replacem
 Current scope supersedes cloud plans. [Personal local analytics](docs/PERSONAL.md) only. No provisioning, paid hosting or product expansion. Next gate is a separate Studio test after owner approval.
 
 Private browser tests passed at widths 1360 and 390 against disposable data through local gateway, Kafka and PostgreSQL. Three Terraform plan tests passed. No cloud instances or tunnel. Game scripts were installed locally and Rojo built. Live authentication, game publication and the first live receipt remain unverified.
+
+Release review prototype verified in Edge across two update selections and three tabs. Synthetic design only. No cross-session tracking enabled.
+
+Release review now runs in the private dashboard. Flyway V5 applied locally. Three JUnit tests, SDK and simulated cohort restart/erasure, Rojo build, gateway smoke, SQL revision replay and Edge browser checks at 1360 and 390 passed. Live key profile absent. No publication or real DataStore verification.

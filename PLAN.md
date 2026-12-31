@@ -46,3 +46,7 @@ Oracle selected for the US pilot. Follow [free account and capacity checks](docs
 Current scope supersedes cloud plans. [Personal local analytics](docs/PERSONAL.md) only. No provisioning, paid hosting or product expansion. Next gate is a separate Studio test after owner approval.
 
 Personal launch uses a read-only Roblox sorted-map bridge and local Compose. Cloud alternatives are plan tests only. Next gate is a published private play session with a rotated key. See [launch](docs/PERSONAL.md).
+
+Product priority is [release reviews and player behavior](docs/RELEASE_REVIEW.md). Validate longitudinal measurement before claiming retention.
+
+Implemented release review pilot. Next gate is private server reconciliation, erasure and shared budget checks in docs/RELEASE_REVIEW.md. No additional Open Cloud permissions.

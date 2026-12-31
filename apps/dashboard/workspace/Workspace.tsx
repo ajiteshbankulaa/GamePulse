@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import { Review } from "./Review";
 import { Signal } from "./Signal";
 import { Login, Team, signout } from "./Team";
 import {
@@ -243,7 +244,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
     setSchemas(list);
     setSelected(list.length ? keyOf(list[0]) : "");
     setEdit(undefined);
-    setPage(list.length ? "Explore" : p ? "Schemas" : "Projects");
+    setPage(["city_live","city_studio"].includes(p) ? "Review" : list.length ? "Explore" : p ? "Schemas" : "Projects");
   };
   const save = async (d: Schema) => {
     if (
@@ -311,7 +312,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           }}
         >
           {logo}
-          <h1>Private workspace</h1>
+          <h1>Open GamePulse</h1>
           <Login
             complete={async (token, isOwner) => {
               const list = await api("", "GET", undefined, token);
@@ -325,8 +326,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
             }}
           />
           <p>
-            For the personal desktop use STAGE_OWNER from infra/stage/.env.stage. Your key stays in
-            this tab until you sign out or refresh.
+            Unlock local reports. Collection continues while this window is closed.
           </p>
           <label>
             Owner key
@@ -344,6 +344,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
         </form>
       </div>
     );
+  if (!box && page === "Review") return <Review project={project} api={api} explore={()=>setPage("Explore")} />;
   return (
     <div className={"gp" + (dark ? " night" : "")}>
       <aside>
@@ -372,6 +373,7 @@ export function Workspace({ demo = false }: { demo?: boolean }) {
           </small>
         </div>
         <nav>
+          {!box && ["city_live","city_studio"].includes(project) && <button onClick={()=>setPage("Review")}>Release review</button>}
           {[
             "Explore",
             "Funnels",

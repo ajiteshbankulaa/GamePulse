@@ -14,13 +14,31 @@ try {
     const errors = [];
     page.on("pageerror", () => errors.push("JS error"));
     await page.route("**/*", route => route.request().url().startsWith("http://127.0.0.1:13100/") ? route.continue() : route.abort());
+    // Route the review read to a disposable test project with actual SQL aggregates.
+    await page.route("**/control?*", route => {
+      const url = new URL(route.request().url());
+      if(url.origin !== "http://127.0.0.1:13100") return route.abort();
+      if(url.searchParams.get("path")==="/city_live/cohorts")
+        url.searchParams.set("path","/"+project+"/cohorts");
+      return route.continue({url:url.href});
+    });
     await page.goto("http://127.0.0.1:13100/");
     await page.getByLabel("Owner key", {exact:true}).fill(owner);
     await page.getByRole("button", {name:"Open workspace"}).click();
+    await page.getByText(/12 returns from 100/).waitFor();
+    assert.equal(await page.locator("body").evaluate(b=>b.scrollWidth),width);
+    await page.screenshot({path:"../../.local/review"+width+".png",fullPage:true});
+    for(const name of ["Time spent","Player paths","City records"]) {
+      await page.locator(".review nav").getByText(name).click();
+      await page.locator(".review article h2").waitFor();
+    }
+    await page.getByText("tornado",{exact:true}).waitFor();
+    await page.getByRole("button",{name:/Event explorer/}).click();
     const projects = page.getByLabel("Current project");
     await projects.waitFor();
     assert.equal(await projects.inputValue(), "city_live");
     await projects.selectOption(project);
+    await page.waitForFunction(p=>document.querySelector('[aria-label="Current project"]').value===p,project);
     await page.locator(".eventSelect select").selectOption("mutation_roll:1");
     await page.getByText("clear · 33.33%").waitFor();
     await page.locator(".plot svg").waitFor();

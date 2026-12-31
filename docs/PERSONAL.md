@@ -1,5 +1,7 @@
 # Personal analytics launch
 
+Read the [release review pilot checklist](RELEASE_REVIEW.md) before publishing. The separate retention channel uses persistent Roblox-only first-observation records.
+
 Run Docker Desktop with Linux containers. On the prepared Windows PC double-click GamePulse.cmd in this repository. It starts the private stack when stopped and opens an Edge app window. Keep the terminal open to collect events. For a fresh checkout first run the following from PowerShell.
 
 ~~~powershell
@@ -18,7 +20,7 @@ docker compose -f infra/stage/compose.yaml --env-file infra/stage/.env.stage up 
 
 ## Measurements
 
-The game uses a fresh random ID per session. No account IDs, player names or chat. Each server tries to write up to 7,000 encoded bytes every 15-16 seconds to GamePulseLiveV1. The desktop lists the map every five seconds, skips accepted IDs and relies on scoped database deduplication after restarts. No application acknowledgment goes back to the game. Entries expire after 90 seconds. Lost connectivity, high activity, shutdown or shared experience quotas can cause gaps. This pilot targets one server. Roblox controls temporary data location. The worker prunes local rows older than seven days hourly when running.
+The game uses a fresh random ID per session. No account IDs, player names or chat are sent to the desktop. Each server tries to write up to 7,000 encoded bytes every 15-16 seconds to GamePulseLiveV1. The desktop lists the map every five seconds, skips accepted IDs and relies on scoped database deduplication after restarts. No application acknowledgment goes back to the game. Entries expire after 90 seconds. Lost connectivity, high activity, shutdown or shared experience quotas can cause gaps. This pilot targets one server. Roblox controls temporary data location. The worker prunes local rows older than seven days hourly when running.
 
 - Funnels defaults to session_started then city_attack within ten minutes. Recent joins are excluded until mature. Each successful city cast with paid reward and affected lots counts once. Practice ticks are excluded.
 - Explore city_attack by kind with coins, level or lots. Filter mutated or weather. These are associations.
