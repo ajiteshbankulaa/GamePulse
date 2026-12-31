@@ -30,7 +30,7 @@ try {
     await page.screenshot({path:"../../.local/review"+width+".png",fullPage:true});
     for(const name of ["Time spent","Player paths","City records"]) {
       await page.locator(".review nav").getByText(name).click();
-      await page.locator(".review article h2").waitFor();
+      await page.getByRole("heading",{name,exact:true,level:1}).waitFor();
     }
     await page.getByText("tornado",{exact:true}).waitFor();
     await page.getByRole("button",{name:/Event explorer/}).click();

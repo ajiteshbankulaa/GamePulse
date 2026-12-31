@@ -12,7 +12,7 @@ function rate(rows:Group[],age:number){
  const hits=sum(ready,g=>g[`d${age}`]||0), n=sum(ready,g=>g.n);
  return {hits,n,value:n?100*hits/n:null};
 }
-function pct(v:number|null){return v===null?"—":num(v)+"%"}
+function pct(v:number|null){return v===null?"N/A":num(v)+"%"}
 function time(rows:Group[]){
  const done=rows.filter(g=>g.path!=="unknown"),n=sum(done,g=>g.n);
  const avg=(fn:(g:Group)=>number)=>n?sum(done,fn)/n:0;
@@ -31,47 +31,80 @@ export function Review({project,api,explore}:{project:string;api:(path:string)=>
  const all=data?.rows||[], builds=[...new Set(all.map(g=>g.build))].sort((a,b)=>Number(b.slice(1))-Number(a.slice(1)));
  const latest=builds.includes(current)?current:builds[0];
  const prior=builds.includes(previous)&&previous!==latest?previous:builds.find(x=>x!==latest);
- const groups=[latest,prior].filter(Boolean).map(key=>all.filter(g=>g.build===key));
- const main=groups[0]||[], base=groups[1]||[], total=sum(main,g=>g.n),metric=rate(main,age),other=rate(base,age);
- const delta=metric.value!==null&&other.value!==null?metric.value-other.value:null;
- const pages=["Return visits","Time spent","Player paths","City records"];
- const options=builds.map(b=><option key={b}>{b}</option>);
+ const [path,setPath]=useState("all"),[from,setFrom]=useState(""),[to,setTo]=useState("");
+ const [order,setOrder]=useState("recent"),[counts,setCounts]=useState(false);
+ const [sort,setSort]=useState("attacks"),[search,setSearch]=useState("");
+ const paths=["none","one","repeat","unknown"],labels=["No attacks","One attack","Multiple attacks","Exit missing"];
+ const pages=["Retention","Time spent","Player paths","City records"];
+ const filtered=all.filter(g=>(!from||date(g.day)>=from)&&(!to||date(g.day)<=to)&&(path==="all"||g.path===path));
+ const groups=[latest,prior].filter(Boolean).map(b=>filtered.filter(g=>g.build===b));
+ const main=groups[0]||[],base=groups[1]||[],metric=rate(main,age),other=rate(base,age);
+ const total=sum(main,g=>g.n),delta=metric.value!==null&&other.value!==null?metric.value-other.value:null;
+ const series=groups.map(g=>milestones.map(m=>rate(g,m)));
+ const colors=["#315aca","#c16b27"];
+ const days=groups.flatMap(g=>[...new Set(g.map(r=>r.day))].map(d=>g.filter(r=>r.day===d))).sort((a,b)=>order==="recent"?b[0].day-a[0].day:order==="size"?sum(b,g=>g.n)-sum(a,g=>g.n):(rate(b,age).value??-1)-(rate(a,age).value??-1));
+ const matrix=days.map(g=>[date(g[0].day),g[0].build,sum(g,r=>r.n),...milestones.map(d=>{const r=rate(g,d);return r.n?(counts?r.hits:pct(r.value)):"N/A"})]);
  const sessions=groups.map(time);
- const dates=[...new Set(main.map(g=>g.day))];
- const colors=["#265ac7","#18857d","#8795a6"];
- return <div className="review"><div className="reviewInner">
- <header><strong>◩ GamePulse</strong><span>Destroy A City With Disasters</span><small>{project==="city_live"?"Published game":"Test channel"}</small><button onClick={explore}>Event explorer ↗</button></header>
- <div className="reviewHead"><h1>Release review</h1>{latest&&<div><select aria-label="Release" value={latest} onChange={e=>{setCurrent(e.target.value);setPrevious("")}}>{options}</select>
- {prior&&<> vs <select aria-label="Comparison" value={prior} onChange={e=>setPrevious(e.target.value)}>{builds.filter(b=>b!==latest).map(b=><option key={b}>{b}</option>)}</select></>}</div>}</div>
- <p>{view===3?"Recent activity across all builds captured while your desktop was online.":latest?num(total)+" players first observed on "+latest+" · "+dates.length+(dates.length===1?" UTC entry date":" UTC entry dates")+" · Latest observation "+date(Math.max(...main.map(g=>g.observed))):"Waiting for the first published cohort"}</p>
- <nav>{pages.map((name,i)=><button key={name} aria-pressed={view===i} onClick={()=>setView(i)}>{name}</button>)}</nav>
- {error&&<p role="alert">Local report unavailable. Displayed data may be stale. Retrying…</p>}
- <div className="reviewGrid"><article>
- {!data?<h2>Reading local history…</h2>:view===3?<><h2>City leaderboard · 7 days</h2>
- {data.records.length?<table><thead><tr><th>Disaster</th><th>Attacks</th><th>Coins / attack</th><th>Most lots</th></tr></thead>
- <tbody>{data.records.map(d=><tr key={d.kind}><td>{d.kind}</td><td>{d.attacks}</td><td>{num(d.coins/d.attacks)}</td><td>{d.lots}</td></tr>)}</tbody></table>:<p>No city attacks captured yet.</p>}</>:!latest?<><h2>Start with one published session</h2><p>Join a new server running the updated scripts. Leave the desktop collector open while you play. First visits will appear here before return rates mature.</p><p>Studio dry runs stay separate. Check the collector window for authentication errors.</p></>:view===0?<><h2>How many players came back?</h2>
- <p>Exact UTC day after first observation. Select a day to inspect its denominator.</p>
- <div className="comparisonKey"><span>● {latest}</span>{prior&&<span>● {prior}</span>}</div>
- <div className="returnChart">{milestones.map(d=><button aria-pressed={age===d} key={d} onClick={()=>setAge(d)}>
- <span>{pct(rate(main,d).value)}</span><i>{groups.map((g,j)=>{const v=rate(g,d).value;return <b key={j} title={g[0].build+" "+pct(v)} style={{background:j?"#a9b6c9":colors[0],height:(v??0)+"%"}}/>})}</i>D{d}</button>)}</div>
- <table><thead><tr><th>First build</th>{milestones.map(d=><th key={d}>D{d}</th>)}</tr></thead><tbody>{groups.map(g=><tr key={g[0].build}><td>{g[0].build}</td>{milestones.map(d=><td key={d}>{pct(rate(g,d).value)}</td>)}</tr>)}</tbody></table>
- <details><summary>Daily cohorts · D{age}</summary>{dates.map(d=>{const r=rate(main.filter(g=>g.day===d),age);return <p key={d}>{date(d)} · {r.n?r.hits+" / "+r.n+" returned":"Window open"}</p>})}</details></>:view===1?<><h2>Where did the first session go?</h2><p>Estimated seconds per completed session. The full bar represents the mean session length.</p>
- {sessions.map((s,i)=><div className="timeBlock" key={i}><strong>{groups[i][0].build} · {s.n?num(s.seconds)+"s":"No completed sessions"}</strong>
- <div>{s.channels.map((sec,j)=><i key={j} style={{background:colors[j],width:100*sec/Math.max(1,...sessions.map(t=>t.seconds))+"%"}}/>)}</div>
- {["City","Lab","Unclassified"].map((name,j)=><span key={j}><b style={{color:colors[j]}}>● </b>{name} {num(s.channels[j])}s　</span>)}</div>)}</>:<><h2>Who returned on day {age}?</h2><p>Grouped by city attacks in the first recorded session.</p>
- <select aria-label="Return day" value={age} onChange={e=>setAge(+e.target.value)}>{milestones.map(d=><option key={d} value={d}>Day {d}</option>)}</select>
- <table><thead><tr><th>Attacks</th><th>Players</th><th>Returns / eligible</th><th>Rate</th></tr></thead><tbody>{["none","one","repeat","unknown"].map((k,i)=>{const g=main.filter(x=>x.path===k),r=rate(g,age);return <tr key={k}><td>{["None","One","Two or more","No exit recorded"][i]}</td><td>{sum(g,x=>x.n)}</td><td>{r.hits} / {r.n}</td><td>{pct(r.value)}</td></tr>})}</tbody></table></>}
- </article><aside>
- <h2>{view===3?"Biggest haul":!latest?"While your PC sleeps":view===1?"Coverage":view===2?"A question to test":"Day "+age+" · "+latest}</h2>
- {view===3?<p>{num((data?.records||[]).reduce((s,d)=>s+Number(d.coins),0))} recorded coins. Practice hits are excluded. Missing desktop time creates gaps.</p>:!latest?<p>Roblox keeps daily return counts. A running game server can send those totals back when you reconnect.</p>:view===1?<p>{sessions[0].n} of {total} first sessions have exits. Each core placement or attack anchors up to 15 seconds, ending sooner on the next action. Unclassified time may include other gameplay.</p>:view===2?<p>Do players who attack twice come back more often? Compare the groups, then test a faster route to the second attack. Motivation may explain the difference.</p>:<>
- <strong>{pct(metric.value)}</strong><p>{metric.hits} returns from {metric.n} eligible players. {total-metric.n} still lack a closed window.</p>
- <p>{delta===null?"Comparison needs two mature releases.":(delta>0?"+":"")+num(delta)+" percentage points vs "+prior+" ("+other.hits+"/"+other.n+")."} {metric.n<30||other.n<30?"Limited sample.":""}</p></>}
- <svg aria-hidden="true" viewBox="0 0 260 120" style={{marginTop:"auto",width:"100%"}}>
- {Array.from([38,55,30,65,48,78,40,98,58,47,74,35,56],(h,i)=><g key={i} transform={"translate("+i*20+" "+(116-h)+")"}>
- <path d={"M0 0L8 -5L18 0V"+h+"H0Z"} fill="#294967"/><rect width="8" height={h} fill="#385e7b"/>
- {Array.from({length:Math.floor(h/10)},(_,j)=><rect key={j} x="3" y={j*10+4} width="3" height="4" fill={(j+i)%4?"#7797aa":"#ffd490"}/>)}</g>)}
- <path d="M55 5H84L67 26H80L42 58L57 31H44Z" fill="#94e6d4"/></svg>
- <button onClick={()=>setView((view+1)%4)}>{pages[(view+1)%4]} ›</button>
- </aside></div><p>First observed after tracking began, including existing players. Returns can occur on any later build. Differences alone do not establish the effect of an update.</p>
- </div></div>
+ const city=(data?.records||[]).filter(r=>r.kind.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==="coins"?b.coins/b.attacks-a.coins/a.attacks:sort==="lots"?b.lots-a.lots:b.attacks-a.attacks);
+ const segments=paths.map((k,i)=>[labels[i],...groups.flatMap(g=>{const r=rate(g.filter(x=>x.path===k),age);return [r.hits,r.n,pct(r.value)]})]);
+ const titles=[["Entry date","Build","Players",...milestones.map(m=>"D"+m)],["Build","Exits","City (s)","Lab (s)","Unclassified (s)","Mean (s)"],["First session",...groups.flatMap((_,i)=>["Returns","Eligible",(i?prior:latest)+" D"+age])],["Disaster","Attacks","Coins","Coins per attack","Most lots"]][view];
+ const rows=view===0?matrix:view===1?sessions.map((s,i)=>[i?prior:latest,s.n,...[...s.channels,s.seconds].map(v=>s.n?+v.toFixed(1):"N/A")]):view===2?segments:city.map(r=>[r.kind,r.attacks,r.coins,+(r.coins/r.attacks).toFixed(1),r.lots]);
+ function csv(){
+   const blob=new Blob([[titles,...rows].map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(",")).join("\n")],{type:"text/csv"});
+   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=pages[view]+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+ const top=Math.max(10,Math.ceil(Math.max(0,...series.flat().map(r=>r.value||0))/10)*10);
+ const x=(i:number)=>52+i*146,y=(v:number)=>191-174*v/top;
+ function reset(){setCurrent("");setPrevious("");setPath("all");setFrom("");setTo("");setAge(7);setCounts(false);setOrder("recent");setSort("attacks");setSearch("")}
+ return <div className="review">
+ <nav><strong>GamePulse</strong><div className="gameName">Destroy A City With Disasters</div>
+ <small>Analysis</small>
+ {pages.map((p,i)=><button key={p} aria-pressed={view===i} onClick={()=>{setView(i);if(i===2)setPath("all")}}>{p}</button>)}
+ <small>Tools</small><button onClick={explore}>Event explorer</button>
+ </nav>
+ <div className="desk">
+ <div className="rhead"><h1>{pages[view]}</h1><span>{project==="preview"?"Synthetic demo":project==="city_live"?"Live project":"Test project"}</span><button onClick={reset}>Reset</button><button className="download" disabled={!rows.length} onClick={csv}>Export CSV</button></div>
+ <div className="controls">
+ {view===3?<><label>Disaster<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Rank by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="attacks">Attacks</option><option value="coins">Coins per attack</option><option value="lots">Most lots</option></select></label><p>All builds collected in the last 7 days</p></>:<>
+ <label>First build<select value={latest||""} onChange={e=>{setCurrent(e.target.value);setPrevious("")}}>{builds.map(b=><option key={b}>{b}</option>)}</select></label>
+ <label>Compare with<select value={prior||""} onChange={e=>setPrevious(e.target.value)}>{builds.filter(b=>b!==latest).map(b=><option key={b}>{b}</option>)}</select></label>
+ <label>Joined from<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label>
+ <label>Through<input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label>
+ {view!==2&&<label>First session<select value={path} onChange={e=>setPath(e.target.value)}><option value="all">All players</option>{paths.map((k,i)=><option key={k} value={k}>{labels[i]}</option>)}</select></label>}
+ {view!==1&&<label>Return day<select value={age} onChange={e=>setAge(+e.target.value)}>{milestones.map(d=><option key={d} value={d}>Day {d}</option>)}</select></label>}
+ </>}
+ </div>
+ {error&&<p role="alert">Refresh failed. Check the local service.</p>}
+ <article>
+ {!data?<h2>Loading local history</h2>:view!==3&&!days.length?<><h2>{all.length?"No matching cohorts":"Waiting for the first session"}</h2><p>{all.length?"Widen the dates or reset filters.":"Join a new published server and keep the collector open for five minutes."}</p></>:<>
+ {view===0&&<div className="plotGrid"><div>
+ <h2>Return rate by day</h2>
+ <div className="seriesKey">{groups.map((g,i)=><span key={i} style={{color:colors[i]}}>{i?prior:latest} <small>{num(sum(g,r=>r.n))} players</small></span>)}</div>
+ <svg className="curve" viewBox="0 0 675 225" role="img" aria-label="Exact day return rates. Select a day below to inspect sample sizes.">
+ {[0,1,2,3,4].map(i=><g key={i}><path d={"M45 "+y(i*top/4)+"H660"} stroke="#e3e8ef"/><text x="0" y={y(i*top/4)+4}>{num(i*top/4)}%</text></g>)}
+ <path stroke="#99a8bc" strokeDasharray="4 4" d={"M"+x(milestones.indexOf(age))+" 12v179"}/>
+ {series.map((arr,j)=><g key={j}>{arr.map((r,i)=>{
+ const last=arr[i-1]?.value;
+ return r.value===null?null:<g key={i}>{last!=null&&<line x1={x(i-1)} y1={y(last)} x2={x(i)} y2={y(r.value)} stroke={colors[j]} strokeWidth="3" strokeDasharray={j?"7 4":undefined}/>}<circle cx={x(i)} cy={y(r.value)} r={age===milestones[i]?6:4} stroke="white" strokeWidth="2" fill={colors[j]}><title>{j?prior:latest} D{milestones[i]} {pct(r.value)} ({r.hits}/{r.n})</title></circle></g>
+ })}</g>)}
+ {milestones.map((d,i)=><g key={d} onClick={()=>setAge(d)} style={{cursor:"pointer"}}><text x={x(i)} y={214} textAnchor="middle">D{d}</text><rect x={x(i)-38} y="0" width="76" height="225" fill="transparent"><title>{series.map((a,j)=>(j?prior:latest)+" "+pct(a[i].value)).join(", ")}</title></rect></g>)}
+ </svg></div>
+ <div className="detail"><h2>Day {age} retention</h2><strong>{pct(metric.value)}</strong>
+ <p>{metric.hits} returns from {metric.n} eligible players</p>
+ {prior&&<p>{delta===null?"Comparison unavailable":(delta>0?"+":"")+num(delta)+" percentage points vs "+prior}</p>}
+ <p>{total-metric.n} awaiting a full window</p>
+ <div className="dayBtns">{milestones.map(d=><button key={d} aria-pressed={d===age} onClick={()=>setAge(d)}>D{d}</button>)}</div>
+ </div></div>}
+ {view===1&&<><h2>Average first session</h2><p>City and lab actions count for up to 15 seconds each. Unclassified time can include other gameplay. Missing exits are excluded.</p>
+ {sessions.map((s,i)=><div key={i}>{i?prior:latest}<div className="parts">{s.channels.map((v,k)=><span key={k} style={{width:100*v/Math.max(1,...sessions.map(g=>g.seconds))+"%",background:[colors[0],colors[1],"#cad3e1"][k]}} title={titles[k+2]+" "+num(v)}/>)}</div></div>)}</>}
+ {view===2&&<><h2>Returns by first session attacks</h2><p>Compare activity groups within each build. Motivation may explain some differences.</p></>}
+ {view===3&&<><h2>Disaster performance</h2><p>Recorded city attacks only. Desktop downtime can leave gaps.</p></>}
+ <div className="tableTitle"><h2>{["Daily cohorts","Seconds per completed session","Day "+age+" breakdown","Rankings"][view]}</h2>
+ {view===0&&<><button onClick={()=>setCounts(!counts)}>{counts?"Show rates":"Show counts"}</button><select aria-label="Order cohorts" value={order} onChange={e=>setOrder(e.target.value)}><option value="recent">Newest first</option><option value="size">Largest first</option><option value="rate">Highest D{age}</option></select></>}</div>
+ <div className="scrollTable"><table><thead><tr>{titles.map((t,i)=><th key={i}>{t}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((cell,j)=>{
+ const r=view===0&&j>=3?rate(days[i],milestones[j-3]):null;
+ return <td key={j} title={r?r.n?r.hits+" of "+r.n+" returned":"Window incomplete":undefined} style={r?.value!=null?{background:"rgba(52,104,211,"+Math.min(.42,r.value/110)+")"}:{}}>{typeof cell==="number"?num(cell):cell}</td>})}</tr>)}</tbody></table></div>
+ {view===0&&<p>Exact UTC return days grouped by first observed build. N/A means the window is incomplete. Returns on later builds count.</p>}
+ </>}
+ </article></div></div>
 }
