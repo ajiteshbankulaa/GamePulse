@@ -17,7 +17,8 @@ def verify():
             smoke.control(smoke.base + "/schemas", schema)
         today = int(time.time() // 86400)
         group = dict(build="v18",path="repeat",n=100,d1=38,d3=21,d7=12,d14=0,d30=0,
-                     city=3000,lab=1500,seconds=12000,coins=42000,attacks=220)
+                     city=3000,lab=1500,seconds=12000,coins=42000,attacks=220,arm="intro:A",tracked=100,
+                     joins=160,rejoined=60,capped=0,measured=100,earned=50000,spent=30000,upgrades=55,buyers=40)
         snapshot = dict(day=today-10,observed=today,revision=3,
                         groups=[group,dict(group,build="v17",d7=14)])
         target = smoke.base + "/cohorts"
@@ -31,6 +32,18 @@ def verify():
         assert not smoke.control("/city_live/cohorts", token=writer, expected=401)
         smoke.control(target,dict(snapshot,groups=[dict(group,d7=101)]),expected=400)
         print("PASS snapshot replay, delayed revision, invalid count and writer denial")
+        assert smoke.control(target)["rows"][0]["earned"]==50000
+        smoke.control(target,dict(snapshot,groups=[dict(group,joins=999)]),expected=400)
+        settings=smoke.base+"/settings"
+        config=smoke.control(settings)
+        assert config["revision"]==0
+        config["reports"]=[dict(name="Active",metric="net",by="build",match="all",pin=True,
+                                 filters=[dict(field="path",op="is",value="repeat")])]
+        assert smoke.control(settings,config)["revision"]==1
+        smoke.control(settings,config,expected=409)
+        config["reports"][0]["metric"]="sql"
+        smoke.control(settings,config,expected=400)
+        assert smoke.control(settings)["reports"][0]["metric"]=="net"
         batch = smoke.envelope()
         batch["events"] = []
         now = datetime.now(timezone.utc)

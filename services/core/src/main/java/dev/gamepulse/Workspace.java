@@ -216,12 +216,30 @@ class Workspace {
             Contract.require(groups.isArray() && groups.size()<=48);
             var seen = new HashSet<String>();
             for (var g : groups) {
-                Contract.fields(g,"build","path","n","d1","d3","d7","d14","d30","seconds","city","lab","coins","attacks");
+                var fields=new ArrayList<>(List.of("build","path","n","d1","d3","d7","d14","d30","seconds","city","lab","coins","attacks"));
+                String arm="off";
+                if (g.has("arm")) {
+                    arm=g.path("arm").asString("");
+                    Contract.require(arm.matches("off|[a-z][a-z0-9_]{0,23}:[AB]"));
+                    var extra=List.of("tracked","joins","rejoined","capped","measured","earned","spent","upgrades","buyers");
+                    fields.add("arm");
+                    fields.addAll(extra);
+                    for (var k:extra)
+                        Contract.require(g.path(k).isIntegralNumber() && g.path(k).canConvertToLong() &&
+                            g.path(k).asLong()>=0 && g.path(k).asLong()<=100000000000000L);
+                    long tracked=g.path("tracked").asLong(), measured=g.path("measured").asLong();
+                    long repeat=g.path("rejoined").asLong(), capped=g.path("capped").asLong();
+                    long joins=g.path("joins").asLong(), buyers=g.path("buyers").asLong();
+                    Contract.require(tracked<=g.path("n").asLong() && measured<=g.path("n").asLong()
+                        && capped<=repeat && repeat<=tracked && joins>=tracked+repeat+6*capped
+                        && joins<=tracked+6*repeat+capped && buyers<=measured && buyers<=g.path("upgrades").asLong());
+                }
+                Contract.fields(g,fields.toArray(String[]::new));
                 String build=g.path("build").asString(""), path=g.path("path").asString("");
                 Contract.require(build.matches("v[0-9]{1,10}") &&
-                    Set.of("none","one","repeat","unknown").contains(path) && seen.add(build+":"+path));
+                    Set.of("none","one","repeat","unknown").contains(path) && seen.add(build+":"+path+":"+arm));
                 for (String k : List.of("n","d1","d3","d7","d14","d30","seconds","city","lab","coins","attacks"))
-                    Contract.require(g.path(k).isIntegralNumber() && g.path(k).asLong()>=0 && g.path(k).asLong()<=100000000000000L);
+                    Contract.require(g.path(k).isIntegralNumber() && g.path(k).canConvertToLong() && g.path(k).asLong()>=0 && g.path(k).asLong()<=100000000000000L);
                 long n=g.path("n").asLong();
                 Contract.require(n>0 && n<=5000 && g.path("city").asLong()+g.path("lab").asLong()<=g.path("seconds").asLong());
                 for (String k : List.of("d1","d3","d7","d14","d30"))
@@ -247,7 +265,8 @@ class Workspace {
         var rows=db.queryForList("""
             select day,observed, g.* from cohort_days c
             cross join lateral jsonb_to_recordset(summary) as g(build text,path text,n int,
-              d1 int,d3 int,d7 int,d14 int,d30 int,seconds bigint,city bigint,lab bigint,coins bigint,attacks bigint)
+              d1 int,d3 int,d7 int,d14 int,d30 int,seconds bigint,city bigint,lab bigint,coins bigint,attacks bigint,
+              arm text,tracked int,joins int,rejoined int,capped int,measured int,earned bigint,spent bigint,upgrades bigint,buyers int)
             where scope=? order by day desc,build desc
             """,key);
         var fun=db.queryForList("""
@@ -257,5 +276,69 @@ class Workspace {
               and occurred>=now()-interval '7 days' group by 1 order by 2 desc limit 10
             """,key);
         return Map.of("rows",rows,"records",fun);
+    }
+
+    @GetMapping("/{slug}/settings")
+    JsonNode settings(@PathVariable String slug) {
+        var values=db.queryForList("select config::text from review_settings where scope=?",String.class,scope(slug));
+        return json.readTree(values.isEmpty() ? "{\"revision\":0,\"reports\":[],\"notes\":[]}" : values.getFirst());
+    }
+
+    @PostMapping("/{slug}/settings")
+    @Transactional
+    JsonNode save(@PathVariable String slug, HttpServletRequest request) throws IOException {
+        var key=scope(slug);
+        var bytes=request.getInputStream().readNBytes(16385);
+        try {
+            Contract.require(bytes.length<=16384);
+            var body=json.readTree(bytes);
+            Contract.fields(body,"revision","reports","notes");
+            var reports=body.path("reports");
+            var notes=body.path("notes");
+            var rev=body.path("revision");
+            Contract.require(rev.isInt() && rev.asInt()>=0 && rev.asInt()<Integer.MAX_VALUE);
+            Contract.require(reports.isArray() && reports.size()<=24 && notes.isArray() && notes.size()<=40);
+            var names=new HashSet<String>();
+            for(var r:reports) {
+                Contract.fields(r,"name","metric","by","match","filters","pin");
+                var name=r.path("name").asString("");
+                Contract.require(r.path("name").isString() && !name.isBlank() && name.length()<=48 && names.add(name));
+                Contract.require(Set.of("n","d1","d3","d7","d14","d30","seconds","net","buyers","joins").contains(r.path("metric").asString("")));
+                Contract.require(Set.of("build","path","arm","day").contains(r.path("by").asString("")));
+                Contract.require(Set.of("all","any").contains(r.path("match").asString("")) && r.path("pin").isBoolean());
+                var filters=r.path("filters");
+                Contract.require(filters.isArray() && filters.size()<=8);
+                for(var f:filters) {
+                    Contract.fields(f,"field","op","value");
+                    var field=f.path("field").asString("");
+                    var value=f.path("value").asString("");
+                    Contract.require(f.path("value").isString() && Set.of("is","except").contains(f.path("op").asString("")));
+                    Contract.require(switch(field) {
+                        case "build" -> value.matches("v[0-9]{1,10}");
+                        case "path" -> Set.of("none","one","repeat","unknown").contains(value);
+                        case "arm" -> value.matches("off|[a-z][a-z0-9_]{0,23}:[AB]");
+                        case "since","until" -> value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+                        default -> false;
+                    });
+                }
+            }
+            var builds=new HashSet<String>();
+            for(var note:notes) {
+                Contract.fields(note,"build","text");
+                var build=note.path("build").asString("");
+                Contract.require(build.matches("v[0-9]{1,10}") && builds.add(build) && note.path("text").isString()
+                    && note.path("text").asString().length()<=200);
+            }
+            var next=json.createObjectNode().put("revision",rev.asInt()+1);
+            next.set("reports",reports);
+            next.set("notes",notes);
+            int saved=rev.asInt()==0 ?
+                db.update("insert into review_settings(scope,config) values(?,?::jsonb) on conflict do nothing",key,next.toString()) :
+                db.update("update review_settings set config=?::jsonb where scope=? and (config->>'revision')::int=?",next.toString(),key,rev.asInt());
+            if(saved!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            return next;
+        } catch(IllegalArgumentException | tools.jackson.core.JacksonException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
     }
 }
