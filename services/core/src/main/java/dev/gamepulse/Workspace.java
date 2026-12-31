@@ -197,4 +197,65 @@ class Workspace {
             """,scope,first.path("name").asString(),first.path("version").asInt(),
             scope,last.path("name").asString(),last.path("version").asInt(),minutes,hours,minutes);
     }
+    @PostMapping("/{slug}/cohorts")
+    @Transactional
+    void snapshot(@PathVariable String slug, HttpServletRequest request) throws IOException {
+        var key = scope(slug);
+        var bytes = request.getInputStream().readNBytes(16385);
+        try {
+            Contract.require(bytes.length <= 16384);
+            var body = json.readTree(bytes);
+            Contract.fields(body,"day","revision","observed","groups");
+            int today = (int)java.time.LocalDate.now(java.time.ZoneOffset.UTC).toEpochDay();
+            for (String k : List.of("day","observed","revision"))
+                Contract.require(body.path(k).isInt());
+            int day = body.path("day").asInt(), observed = body.path("observed").asInt();
+            int revision = body.path("revision").asInt();
+            Contract.require(day <= observed && observed <= today && day >= today-35 && revision>0);
+            var groups = body.path("groups");
+            Contract.require(groups.isArray() && groups.size()<=48);
+            var seen = new HashSet<String>();
+            for (var g : groups) {
+                Contract.fields(g,"build","path","n","d1","d3","d7","d14","d30","seconds","city","lab","coins","attacks");
+                String build=g.path("build").asString(""), path=g.path("path").asString("");
+                Contract.require(build.matches("v[0-9]{1,10}") &&
+                    Set.of("none","one","repeat","unknown").contains(path) && seen.add(build+":"+path));
+                for (String k : List.of("n","d1","d3","d7","d14","d30","seconds","city","lab","coins","attacks"))
+                    Contract.require(g.path(k).isIntegralNumber() && g.path(k).asLong()>=0 && g.path(k).asLong()<=100000000000000L);
+                long n=g.path("n").asLong();
+                Contract.require(n>0 && n<=5000 && g.path("city").asLong()+g.path("lab").asLong()<=g.path("seconds").asLong());
+                for (String k : List.of("d1","d3","d7","d14","d30"))
+                    Contract.require(g.path(k).asLong()<=n);
+            }
+            db.update("""
+                insert into cohort_days(scope,day,revision,observed,summary) values(?,?,?,?,?::jsonb)
+                on conflict(scope,day) do update set revision=excluded.revision,observed=excluded.observed,
+                summary=excluded.summary,synced=now()
+                where excluded.revision>cohort_days.revision or
+                  (excluded.revision=cohort_days.revision and excluded.observed>cohort_days.observed)
+                """,key,day,revision,observed,groups.toString());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @GetMapping("/{slug}/cohorts")
+    @Transactional(readOnly=true)
+    Map<String,Object> review(@PathVariable String slug) {
+        var key=scope(slug);
+        db.execute("set local statement_timeout='3000ms'");
+        var rows=db.queryForList("""
+            select day,observed, g.* from cohort_days c
+            cross join lateral jsonb_to_recordset(summary) as g(build text,path text,n int,
+              d1 int,d3 int,d7 int,d14 int,d30 int,seconds bigint,city bigint,lab bigint,coins bigint,attacks bigint)
+            where scope=? order by day desc,build desc
+            """,key);
+        var fun=db.queryForList("""
+            select properties->>'kind' as kind,count(*) as attacks,
+              sum((properties->>'coins')::numeric) coins,max((properties->>'lots')::int) lots
+            from events where scope=? and name='city_attack' and version=1
+              and occurred>=now()-interval '7 days' group by 1 order by 2 desc limit 10
+            """,key);
+        return Map.of("rows",rows,"records",fun);
+    }
 }

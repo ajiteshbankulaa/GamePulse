@@ -68,7 +68,7 @@ def fetch(universe, studio, key, cursor):
         return json.load(r)
 
 
-def scan(read, deliver, seen, environment):
+def scan(read, deliver, seen, environment, snapshot=None):
     cursor = ""
     now = time.monotonic()
     for k in list(seen):
@@ -78,6 +78,17 @@ def scan(read, deliver, seen, environment):
     for _ in range(4):
         page = read(cursor)
         for item in page.get("items", []):
+            if item["id"].startswith("day_"):
+                if snapshot:
+                    try:
+                        data = json.loads(item["value"])
+                        marker = (item["id"], data["revision"], data["observed"])
+                        if marker not in seen:
+                            snapshot(data)
+                            seen[marker] = now
+                    except (TypeError, ValueError, KeyError):
+                        print("Invalid daily summary")
+                continue
             if item["id"] in seen:
                 continue
             body = item["value"]
@@ -117,13 +128,15 @@ def main():
     key = os.environ.pop("GP_OPEN_CLOUD", "") or getpass.getpass("Roblox sorted-map read key: ").strip()
     if not key:
         raise SystemExit("Missing key")
+    owner = dict(line.split("=",1) for line in (here / ".env.stage").read_text().splitlines() if "=" in line)["STAGE_OWNER"]
+    path = "/city_studio/cohorts" if args.studio else "/city_live/cohorts"
     seen = {}
     delay = 5
     while True:
         try:
             count = scan(lambda cursor: fetch(args.universe, args.studio, key, cursor),
                          lambda batch: local("/v1/batches", token, batch), seen,
-                         "test" if args.studio else "live")
+                         "test" if args.studio else "live", lambda data: local(path,owner,data))
             print(time.strftime("%H:%M:%S"), count, "new receipts", flush=True)
             delay = 5
         except HTTPError as e:

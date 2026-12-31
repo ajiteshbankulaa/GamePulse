@@ -3,3 +3,4 @@ grant select,insert,delete on events, definitions, conflicts, project_audit to p
 grant select,insert,update,delete on inbox, projects to pulse_app;
 grant select,insert,delete on analyst_access to pulse_app;
 commit;
+grant select,insert,update,delete on cohort_days to pulse_app;
