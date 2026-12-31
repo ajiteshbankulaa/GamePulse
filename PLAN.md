@@ -44,3 +44,5 @@ Next relay gate is an isolated synthetic HTTPS lease service with full validatio
 Oracle selected for the US pilot. Follow [free account and capacity checks](docs/ORACLE.md) before any provisioning.
 
 Current scope supersedes cloud plans. [Personal local analytics](docs/PERSONAL.md) only. No provisioning, paid hosting or product expansion. Next gate is a separate Studio test after owner approval.
+
+Personal launch uses a read-only Roblox sorted-map bridge and local Compose. Cloud alternatives are plan tests only. Next gate is a published private play session with a rotated key. See [launch](docs/PERSONAL.md).

@@ -12,3 +12,9 @@ __pycache__/
 next-env.d.ts
 *.tsbuildinfo
 apps/dashboard/public-demo/
+
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+crash.log

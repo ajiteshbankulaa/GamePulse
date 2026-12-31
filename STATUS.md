@@ -40,3 +40,5 @@ Desktop importer passed simulated 12-hour SQLite recovery and loopback HTTP chec
 Oracle rehearsal on local x86 passed broker metadata persistence across replacement, gateway smoke before and after, and restricted-role restore. ARM, cloud capacity and billing remain unverified. See [Oracle checklist](docs/ORACLE.md).
 
 Current scope supersedes cloud plans. [Personal local analytics](docs/PERSONAL.md) only. No provisioning, paid hosting or product expansion. Next gate is a separate Studio test after owner approval.
+
+Private browser tests passed at widths 1360 and 390 against disposable data through local gateway, Kafka and PostgreSQL. Three Terraform plan tests passed. No cloud instances or tunnel. Game scripts were installed locally and Rojo built. Live authentication, game publication and the first live receipt remain unverified.
