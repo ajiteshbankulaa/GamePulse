@@ -56,6 +56,7 @@ try {
  assert(totals.buyers==1 and totals.earned-totals.spent==70)
  for i=1,10 do restarted.visit(42,"retry"..i,501) end
  local capped=M.summary(stores.PulseDaysV1Live["slot_"..500%36],501).groups[1]
+ assert(stores.PulseDaysV1Live["slot_"..500%36].rows.opaque.joins==nil)
  assert(capped.joins==8 and capped.capped==1)
  assert(saved.day_500=="aggregate")
  restarted.erase(42)

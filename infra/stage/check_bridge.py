@@ -11,6 +11,12 @@ import smoke
 
 
 def verify():
+    clock=[0]
+    budget=bridge.RequestBudget(lambda:clock[0],lambda seconds:clock.__setitem__(0,clock[0]+seconds))
+    for i in range(41):
+        budget.acquire()
+        assert clock[0]==60*(i//20)
+    assert bridge.retry_delay(5,"120")==120 and bridge.retry_delay(5,"invalid")==10
     writer = smoke.control(smoke.base + "/keys", {})["key"]
     try:
         for schema in bridge.schemas:
@@ -24,7 +30,11 @@ def verify():
         target = smoke.base + "/cohorts"
         def publish(data):
             page = {"items":[{"id":"day_"+str(data["day"]),"value":json.dumps(data)}]}
-            bridge.scan(lambda _:page,None,{},"test",lambda row: bridge.local(target,smoke.owner,row))
+            bridge.scan(lambda _:page,None,{},"test",lambda row: bridge.local(target,writer,row))
+        live = bridge.prepare(False)
+        smoke.control(target, snapshot, token=live, expected=403)
+        smoke.control(target, token=writer, expected=401)
+        smoke.control(smoke.base+"/settings", {}, token=writer, expected=401)
         publish(snapshot)
         publish(snapshot)
         publish(dict(snapshot,revision=2,groups=[]))
@@ -64,7 +74,6 @@ def verify():
                 add(session,"session_ended",dict(duration_s=500),700)
         batch["events"].reverse()
         smoke.call(18100,"/v1/batches",writer,dict(batch,environment="live"),400)
-        live = bridge.prepare(False)
         try:
             bridge.local("/v1/batches",live,batch)
         except HTTPError as e:

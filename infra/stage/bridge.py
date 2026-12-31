@@ -1,9 +1,12 @@
 """Read-only Roblox MemoryStore bridge. Credentials never cross the two transports."""
 import argparse
+from collections import deque
+from email.utils import parsedate_to_datetime
 import getpass
 import json
 import os
 import time
+import sys
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -58,12 +61,41 @@ def prepare(studio):
     return file.read_text().strip()
 
 
+class RequestBudget:
+    """One rolling window per collector, including pages and failed requests."""
+    def __init__(self, clock=time.monotonic, sleep=time.sleep):
+        self.clock, self.sleep = clock, sleep
+        self.calls = deque()
+
+    def acquire(self):
+        while True:
+            now = self.clock()
+            while self.calls and now - self.calls[0] >= 60:
+                self.calls.popleft()
+            if len(self.calls) < 20:
+                self.calls.append(now)
+                return
+            self.sleep(60 - (now - self.calls[0]))
+
+
+def retry_delay(previous, header):
+    try:
+        wait = int(header) if header.isdigit() else parsedate_to_datetime(header).timestamp() - time.time()
+    except (ValueError, TypeError, OverflowError):
+        wait = 0
+    return max(min(60, previous * 2), wait)
+
+
+budget = RequestBudget()
+
+
 def fetch(universe, studio, key, cursor):
     name = "GamePulseStudioV1" if studio else "GamePulseLiveV1"
     params = {"maxPageSize": 50, "orderBy": "desc"}
     if cursor:
         params["pageToken"] = cursor
     url = f"https://apis.roblox.com/cloud/v2/universes/{int(universe)}/memory-store/sorted-maps/{name}/items?"
+    budget.acquire()
     with http.open(Request(url + urlencode(params), headers={"x-api-key": key}), timeout=8) as r:
         return json.load(r)
 
@@ -117,18 +149,24 @@ def scan(read, deliver, seen, environment, snapshot=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--studio", action="store_true")
+    parser.add_argument("--key-stdin", action="store_true")
     parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--universe", type=int)
     args = parser.parse_args()
-    token = prepare(args.studio)
     if args.prepare:
+        prepare(args.studio)
         return
+    slug = "city_studio" if args.studio else "city_live"
+    writer_file = here / (".env." + slug)
+    token = writer_file.read_text().strip() if writer_file.exists() else prepare(args.studio)
     if not args.universe or args.universe < 1:
         parser.error("Use the experience universe ID, not the place ID")
-    key = os.environ.pop("GP_OPEN_CLOUD", "") or getpass.getpass("Roblox sorted-map read key: ").strip()
+    if args.key_stdin:
+        key = sys.stdin.readline().strip()
+    else:
+        key = os.environ.pop("GP_OPEN_CLOUD", "") or getpass.getpass("Roblox sorted-map read key: ").strip()
     if not key:
         raise SystemExit("Missing key")
-    owner = dict(line.split("=",1) for line in (here / ".env.stage").read_text().splitlines() if "=" in line)["STAGE_OWNER"]
     path = "/city_studio/cohorts" if args.studio else "/city_live/cohorts"
     seen = {}
     delay = 5
@@ -136,14 +174,14 @@ def main():
         try:
             count = scan(lambda cursor: fetch(args.universe, args.studio, key, cursor),
                          lambda batch: local("/v1/batches", token, batch), seen,
-                         "test" if args.studio else "live", lambda data: local(path,owner,data))
+                         "test" if args.studio else "live", lambda data: local(path,token,data))
             print(time.strftime("%H:%M:%S"), count, "new receipts", flush=True)
             delay = 5
         except HTTPError as e:
             if e.code in (401, 403, 404):
                 origin = "Roblox" if e.url.startswith("https://apis.roblox.com/") else "local"
                 raise SystemExit(f"{origin} HTTP {e.code}. Check key, universe and access.") from None
-            delay = min(60, max(delay * 2, int(e.headers.get("Retry-After", "0")) if e.headers.get("Retry-After","").isdigit() else 0))
+            delay = retry_delay(delay, e.headers.get("Retry-After",""))
             print("HTTP", e.code, "retry in", delay, flush=True)
         except (OSError, ValueError, KeyError):
             delay = min(60, delay * 2)

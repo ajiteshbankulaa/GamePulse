@@ -27,11 +27,12 @@ try {
         }
         $login = Import-Clixml -LiteralPath $profileFile
         $argsBridge += @('--universe', $login.UserName)
-        $env:GP_OPEN_CLOUD = $login.GetNetworkCredential().Password
+        $argsBridge += '--key-stdin'
+        $login.GetNetworkCredential().Password | python @argsBridge
     }
-    python @argsBridge
+    if ($CheckOnly) { python @argsBridge }
     if ($LASTEXITCODE) { throw 'Bridge stopped. Check the message above.' }
 } finally {
-    Remove-Item Env:GP_OPEN_CLOUD -ErrorAction SilentlyContinue
+    $login = $null
     Pop-Location
 }

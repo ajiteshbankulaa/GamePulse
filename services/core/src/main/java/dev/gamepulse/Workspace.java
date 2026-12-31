@@ -34,7 +34,14 @@ class Workspace {
     void authorize(@RequestHeader(value="Authorization",defaultValue="") String auth) {
         long id = 0;
         if (auth.startsWith("Bearer gps_")) id = sessions.principal(auth);
-        else catalog.authenticate(auth);
+        else if (auth.startsWith("Bearer gp_") && current.getMethod().equals("POST")
+                && current.getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE)
+                    instanceof org.springframework.web.method.HandlerMethod handler
+                && handler.getMethod().getName().equals("snapshot")) {
+            String writer=catalog.writer(auth);
+            if (writer==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            current.setAttribute("snapshotWriter",writer);
+        } else catalog.authenticate(auth);
         if (id!=0 && !current.getMethod().equals("GET"))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         current.setAttribute("analyst", id);
@@ -201,6 +208,8 @@ class Workspace {
     @Transactional
     void snapshot(@PathVariable String slug, HttpServletRequest request) throws IOException {
         var key = scope(slug);
+        var writer=request.getAttribute("snapshotWriter");
+        if (writer!=null && !key.equals(writer)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         var bytes = request.getInputStream().readNBytes(16385);
         try {
             Contract.require(bytes.length <= 16384);

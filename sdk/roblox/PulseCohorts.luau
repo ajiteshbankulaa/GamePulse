@@ -20,6 +20,11 @@ function M.merge(book, first, visit, final, session)
     if row.joins and session and age>=0 and age<7 and #row.joins<8 and not table.find(row.joins,session) then
         table.insert(row.joins,session)
     end
+    -- No more deduplication needed after saturation or a later-week visit.
+    if row.joins and (#row.joins==8 or age>=7) then
+        row.joinCount=#row.joins
+        row.joins=nil
+    end
     if table.find(ages,age) then row["d"..age]=1 end
     if final then row.final=final end
     book.revision+=1
@@ -40,11 +45,12 @@ function M.summary(book, observed)
         end
         local g=index[key]
         g.n+=1
-        if row.joins then
+        local visits=row.joinCount or (row.joins and #row.joins)
+        if visits then
             g.tracked+=1
-            g.joins+=#row.joins
-            if #row.joins>1 then g.rejoined+=1 end
-            if #row.joins==8 then g.capped+=1 end
+            g.joins+=visits
+            if visits>1 then g.rejoined+=1 end
+            if visits==8 then g.capped+=1 end
         end
         if f and f.earned then
             g.measured+=1
